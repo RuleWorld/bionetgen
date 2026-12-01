@@ -20,7 +20,7 @@ Highlights:
 - Network generation and the BNGL actions (`generate_network`, `simulate`, `parameter_scan` and others) run in a native C++ engine, validated against BioNetGen 2.
 - ODE, SSA, partitioned leaping (PLA) and partial scaling (PSA) simulation of generated networks, and network-free simulation with the embedded NFsim engine (NFcore) or the new NFnext engine.
 - Import and export of SBML Level 3, including the `comp` and `multi` packages, and export to MATLAB, Python, C++ and other formats.
-- The [Atomizer](atomizer), which translates SBML models into BNGL and can recover the molecular structure (molecules, complexes and modification states) that an SBML model leaves implicit. Run it with `bionetgen atomize -i model.xml -a` or `bionetgen.from_sbml()`; it needs the `full` extra (`pip install --pre "bionetgen[full]>=3.0.0a1"`).
+- The [Atomizer](atomizer), which translates SBML models into BNGL and can recover the molecular structure (molecules, complexes and modification states) that an SBML model leaves implicit. Run it with `bionetgen atomize -i model.xml -a` or `bionetgen.from_sbml("model.xml", atomize=True)`; it needs the `full` extra (`pip install --pre "bionetgen[full]>=3.0.0a1"`).
 - A Python API (`bionetgen.load()`, `model.simulate()`) and a `bionetgen` command-line tool.
 - Pre-built packages for Python 3.9–3.14 on Linux, macOS and Windows, with no compiler needed.
 
