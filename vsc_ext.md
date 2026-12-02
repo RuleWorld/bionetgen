@@ -13,7 +13,7 @@ This extension for VS Code provides features that make modeling in BioNetGen eas
 
 
 ### Installing the extension
-The extension is temporarily unavailable on the Visual Studio Marketplace. Until it returns, install it from GitHub:
+The official extension, published by the BioNetGen developers, is **BioNetGen** (`BioNetGen-ext.biontegen-vscode-extension`). It is temporarily unavailable on the Visual Studio Marketplace. Until it returns, install it from GitHub:
 
 1. Download the `.vsix` file for the latest release, currently [0.8.5](https://github.com/RuleWorld/BNG_vscode_extension/releases/tag/v0.8.5), from the [GitHub Releases page](https://github.com/RuleWorld/BNG_vscode_extension/releases).
 2. In VS Code, open the Extensions view, click the `...` menu at the top, choose **Install from VSIX...**, and select the file. Or, from a terminal:
