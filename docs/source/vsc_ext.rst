@@ -4,8 +4,8 @@ VS Code BNGL extension
 ======================
 
 This is a `VS Code <https://code.visualstudio.com/>`_ extension for 
-`BioNetGen language <http://bionetgen.org/>`_. It can be found in
-`VS Code marketplace <https://marketplace.visualstudio.com/items?itemName=als251.bngl>`_.
+`BioNetGen language <http://bionetgen.org/>`_. Releases are on
+`GitHub <https://github.com/RuleWorld/BNG_vscode_extension/releases>`_; see :ref:`install` for how to install it.
 
 .. image:: ../assets/featured.gif
 
