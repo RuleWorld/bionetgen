@@ -15,10 +15,20 @@ You will need to do the following to install the extension:
 4. (Windows users only) Install `Perl <https://www.perl.org/>`_
 5. Open a ``.bngl`` file in VS Code
 
-First, `download and install VS Code <https://code.visualstudio.com>`_. The suggested way to install this VS Code extension is
-from the VS Code marketplace. Simply open the Extensions tab (or press ``CTRL/CMD + SHIFT + X``) after opening VS Code and search 
-for BioNetGen. `This package <https://marketplace.visualstudio.com/items?itemName=als251.bngl>`_ will show up, click install. If 
-this step doesn't work, please make sure you have the `latest version <https://vscode-docs.readthedocs.io/en/stable/supporting/howtoupdate/>`_.
+First, `download and install VS Code <https://code.visualstudio.com>`_.
+
+The BioNetGen extension is temporarily unavailable on the VS Code Marketplace. Until it returns, install it from GitHub:
+
+#. Download the ``.vsix`` file for the latest release from the
+   `GitHub Releases page <https://github.com/RuleWorld/BNG_vscode_extension/releases>`_.
+#. In VS Code, open the Extensions tab (or press ``CTRL/CMD + SHIFT + X``), click the ``...`` menu at the top,
+   choose **Install from VSIX...**, and select the file. Or, from a terminal, run
+   ``code --install-extension biontegen-vscode-extension-<version>.vsix``.
+#. Reload VS Code when prompted.
+
+If you have the older **BioNetGen Language** extension (``als251.bngl``) installed, uninstall it first. It is no
+longer updated, and the two extensions conflict. If the install fails, update VS Code to the latest
+version (**Help > Check for Updates** on Windows and Linux, **Code > Check for Updates** on macOS).
 
 Next, you will need Python installed, and you need to have your terminal environment set correctly. We recommend 
 `Anaconda Python <https://www.anaconda.com/products/individual>`_. `Download and install Anaconda Python <https://docs.anaconda.com/anaconda/install/index.html>`_.
