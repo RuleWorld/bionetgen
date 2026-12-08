@@ -1,0 +1,16 @@
+# Regression test for issue #369: adding a bond to a component of a labeled
+# molecule that is absent from the reactant must be rejected.
+begin model
+begin molecule types
+  A(x,y)
+  B(a)
+end molecule types
+begin seed species
+  A(x,y) 100
+  B(a) 100
+end seed species
+begin reaction rules
+  A%1(x) + B(a) -> A%1(x,y!1).B(a!1) 0.01
+end reaction rules
+end model
+generate_network({overwrite=>1})

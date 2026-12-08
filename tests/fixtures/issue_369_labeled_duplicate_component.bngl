@@ -1,0 +1,16 @@
+# Regression test for issue #369: adding a bond to a second duplicate component
+# omitted from a labeled reactant must be rejected instead of growing to max_iter.
+begin model
+begin molecule types
+  P(b,b)
+  B(a)
+end molecule types
+begin seed species
+  P(b,b) 100
+  B(a) 100
+end seed species
+begin reaction rules
+  P%1(b) + B(a) -> P%1(b,b!1).B(a!1) 0.01
+end reaction rules
+end model
+generate_network({overwrite=>1})

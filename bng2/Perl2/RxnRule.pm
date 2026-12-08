@@ -2190,6 +2190,26 @@ sub findMap
 	}
 
 
+    # Check that every component of a mapped product molecule has a counterpart in reactants
+    foreach my $imP ( 0 .. $#{$pg->Molecules} )
+    {
+        next unless ( $pused[$imP] );
+        my $molP = $pg->Molecules->[$imP];
+        foreach my $icP ( 0 .. $#{$molP->Components} )
+        {
+            my $cref = $map->MapR->{"$imP.$icP"};
+            if ( !defined($cref)  or  $cref eq '-1' )
+            {
+                my $comp = $molP->Components->[$icP];
+                my $err = sprintf( "In reaction rule: component '%s' of mapped molecule '%s' "
+                                 . "appears in product pattern but has no matching component in reactant pattern.",
+                                   $comp->Name, $molP->Name );
+                return $err;
+            }
+        }
+    }
+
+
     # Edges added : Need to convert pointers to products back to pointers to reactants
     # There is a problem for molecules that appear in products but not in reactants.
     # For these, the only way to add the edge is to assign the mapping of product molecules

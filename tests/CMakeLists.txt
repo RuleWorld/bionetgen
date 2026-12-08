@@ -285,6 +285,40 @@ if(BNG_PERL_EXECUTABLE)
             "-DFORBIDDEN_MARKER=s~?"
             -P ${CMAKE_CURRENT_SOURCE_DIR}/test_bng2_net_contains.cmake
     )
+
+    add_test(
+        NAME bng2_issue_369_labeled_omitted_component
+        COMMAND ${CMAKE_COMMAND}
+            -DBNG_PERL_EXECUTABLE=${BNG_PERL_EXECUTABLE}
+            -DBNG2_PATH=${CMAKE_CURRENT_SOURCE_DIR}/../bng2/BNG2.pl
+            -DMODEL_PATH=${CMAKE_CURRENT_SOURCE_DIR}/fixtures/issue_369_labeled_omitted_component.bngl
+            -DOUTPUT_DIR=${CMAKE_CURRENT_BINARY_DIR}/issue_369_omitted
+            "-DEXPECTED_ERROR=component 'y' of mapped molecule 'A'"
+            -P ${CMAKE_CURRENT_SOURCE_DIR}/test_bng2_expected_error.cmake
+    )
+
+    add_test(
+        NAME bng2_issue_369_labeled_duplicate_component
+        COMMAND ${CMAKE_COMMAND}
+            -DBNG_PERL_EXECUTABLE=${BNG_PERL_EXECUTABLE}
+            -DBNG2_PATH=${CMAKE_CURRENT_SOURCE_DIR}/../bng2/BNG2.pl
+            -DMODEL_PATH=${CMAKE_CURRENT_SOURCE_DIR}/fixtures/issue_369_labeled_duplicate_component.bngl
+            -DOUTPUT_DIR=${CMAKE_CURRENT_BINARY_DIR}/issue_369_dup
+            "-DEXPECTED_ERROR=component 'b' of mapped molecule 'P'"
+            -P ${CMAKE_CURRENT_SOURCE_DIR}/test_bng2_expected_error.cmake
+    )
+
+    add_test(
+        NAME bng2_issue_369_labeled_valid
+        COMMAND ${CMAKE_COMMAND}
+            -DBNG_PERL_EXECUTABLE=${BNG_PERL_EXECUTABLE}
+            -DBNG2_PATH=${CMAKE_CURRENT_SOURCE_DIR}/../bng2/BNG2.pl
+            -DMODEL_PATH=${CMAKE_CURRENT_SOURCE_DIR}/fixtures/issue_369_labeled_valid.bngl
+            -DOUTPUT_PATH=${CMAKE_CURRENT_BINARY_DIR}/issue_369_valid/issue_369_labeled_valid.net
+            "-DEXPECTED_MARKER=A(x,y!1).B(a!1)"
+            "-DFORBIDDEN_MARKER=A(x!1,y).B(a!1)"
+            -P ${CMAKE_CURRENT_SOURCE_DIR}/test_bng2_net_contains.cmake
+    )
 endif()
 
 add_executable(test_GraphTypeRegistry ast/test_GraphTypeRegistry.cpp)
