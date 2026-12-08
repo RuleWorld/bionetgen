@@ -1,0 +1,33 @@
+# Created by BioNetGen 2.9.5
+begin parameters
+    1 k       1  # Constant
+    2 k2      0.5  # Constant
+end parameters
+begin functions
+    1 F_ge() if((k>=1),6,0)
+    2 F_le() if((k<=1),6,0)
+    3 F_ne() if((k!=2),6,0)
+    4 F_step() tfun([0,1,2],[5,6,7],k2,method=>"step")
+    5 F_eq() if((k>=1),6,0)
+end functions
+begin species
+    1 A1() 100
+    2 A2() 100
+    3 A3() 100
+    4 A4() 100
+    5 B() 100
+end species
+begin reactions
+    1 1 0 F_ge #_R1
+    2 2 0 F_le #_R2
+    3 3 0 F_ne #_R3
+    4 4 0 F_eq #_R4
+    5 5 0 F_step #_R5
+end reactions
+begin groups
+    1 A1_tot               1
+    2 A2_tot               2
+    3 A3_tot               3
+    4 A4_tot               4
+    5 B_tot                5
+end groups
