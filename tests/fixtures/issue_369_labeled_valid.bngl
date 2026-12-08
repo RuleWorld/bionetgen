@@ -1,0 +1,16 @@
+# Positive companion for issue #369: listing the bound component on the labeled
+# reactant must succeed and bind the intended component A(y).
+begin model
+begin molecule types
+  A(x,y)
+  B(a)
+end molecule types
+begin seed species
+  A(x,y) 100
+  B(a) 100
+end seed species
+begin reaction rules
+  A%1(x,y) + B(a) -> A%1(x,y!1).B(a!1) 0.01
+end reaction rules
+end model
+generate_network({overwrite=>1})

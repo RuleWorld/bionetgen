@@ -258,8 +258,8 @@ sub readString
         $fun->Args( [@Args] );
     }
 
-    # Remove '=' if present (but NOT '==')
-    $string=~ s/(?<!=)[=](?!=)\s*//;# use lookarounds to avoid matching '=='
+    # Remove leading '=' separator if present (but NOT '==')
+    $string =~ s/^\s*=(?!=)\s*//;
 
     # Read expression defining function.  Function arguments are "local" variables
     my $expr = Expression->new();

@@ -1,0 +1,14 @@
+# Regression test for issue #368: mapping an unspecified reactant state to '~?'
+# in the product must be rejected rather than creating a literal '?' state.
+begin model
+begin molecule types
+  A(s~0~1)
+end molecule types
+begin seed species
+  A(s~0) 100
+end seed species
+begin reaction rules
+  A(s) -> A(s~?) 1
+end reaction rules
+end model
+generate_network({overwrite=>1})

@@ -1,0 +1,16 @@
+# Positive companion for issue #368: matching '~?' on both reactant and product
+# must remain valid and preserve the component's concrete state.
+begin model
+begin molecule types
+  A(s~0~1,b)
+  B(a)
+end molecule types
+begin seed species
+  A(s~0,b) 100
+  B(a) 100
+end seed species
+begin reaction rules
+  A(s~?,b) + B(a) -> A(s~?,b!1).B(a!1) 0.01
+end reaction rules
+end model
+generate_network({overwrite=>1})

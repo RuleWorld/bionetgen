@@ -1,0 +1,50 @@
+# Regression test for issue #365: a function written without '=' after its
+# name must not have the first '=' inside its expression body stripped.
+# Previously, '>=' became '>', '<=' became '<', '!=' failed as '!', and
+# tfun's method=>"step" was corrupted and silently fell back to linear.
+begin model
+begin parameters
+  k  1
+  k2 0.5
+end parameters
+begin molecule types
+  A1()
+  A2()
+  A3()
+  A4()
+  B()
+end molecule types
+begin seed species
+  A1() 100
+  A2() 100
+  A3() 100
+  A4() 100
+  B()  100
+end seed species
+begin observables
+  Molecules A1_tot A1()
+  Molecules A2_tot A2()
+  Molecules A3_tot A3()
+  Molecules A4_tot A4()
+  Molecules B_tot  B()
+end observables
+begin functions
+  F_ge() if(k>=1, 6, 0)
+  F_le() if(k<=1, 6, 0)
+  F_ne() if(k!=2, 6, 0)
+  F_step() tfun([0,1,2],[5,6,7], k2, method=>"step")
+  F_eq() = if(k>=1, 6, 0)
+end functions
+begin reaction rules
+  A1() -> 0 F_ge()
+  A2() -> 0 F_le()
+  A3() -> 0 F_ne()
+  A4() -> 0 F_eq()
+  B()  -> 0 F_step()
+end reaction rules
+end model
+begin actions
+generate_network({overwrite=>1})
+writeXML({overwrite=>1})
+simulate({method=>"ode",t_end=>1,n_steps=>2})
+end actions
