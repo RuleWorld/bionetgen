@@ -423,6 +423,19 @@ if(BNG_PERL_EXECUTABLE)
             "-DFORBIDDEN_OUTPUT=incompatible compartments"
             -P ${CMAKE_CURRENT_SOURCE_DIR}/test_bng2_output_contains.cmake
     )
+
+    add_test(
+        NAME bng2_issue_292_otf_ssa
+        COMMAND ${CMAKE_COMMAND}
+            -DBNG_PERL_EXECUTABLE=${BNG_PERL_EXECUTABLE}
+            -DBNG2_PATH=${CMAKE_CURRENT_SOURCE_DIR}/../bng2/BNG2.pl
+            -DMODEL_PATH=${CMAKE_CURRENT_SOURCE_DIR}/fixtures/issue_292_otf_ssa.bngl
+            -DOUTPUT_DIR=${CMAKE_CURRENT_BINARY_DIR}/issue_292_otf
+            "-DEXPECTED_OUTPUT=new species"
+            "-DEXPECTED_FILE=issue_292_otf_ssa_ssa.gdat"
+            -P ${CMAKE_CURRENT_SOURCE_DIR}/test_bng2_output_contains.cmake
+    )
+    set_tests_properties(bng2_issue_292_otf_ssa PROPERTIES TIMEOUT 15)
 endif()
 
 add_executable(test_GraphTypeRegistry ast/test_GraphTypeRegistry.cpp)

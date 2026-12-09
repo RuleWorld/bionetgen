@@ -596,6 +596,9 @@ sub simulate
     local ( *Reader, *Writer, *Err );
     my $pid = eval{ open3( \*Writer, \*Reader, \*Err, @command ) };
     if ($@) { return sprintf("%s failed: $@", join(" ", @command)); }
+    # Ensure on-the-fly responses to run_network are flushed immediately.
+    require IO::Handle;
+    Writer->autoflush(1);
 
     # remember child PID
     $::CHILD_PID = $pid;
@@ -1025,6 +1028,9 @@ sub simulate_nf
     local ( *Reader, *Writer, *Err );
     my $pid = eval{ open3( \*Writer, \*Reader, \*Err, @command ) };
     if ($@) { return sprintf("%s failed: $@", join(" ", @command)); }
+    # Ensure on-the-fly responses to run_network are flushed immediately.
+    require IO::Handle;
+    Writer->autoflush(1);
 
     # remember child PID
     $::CHILD_PID = $pid;
