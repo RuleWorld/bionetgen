@@ -2745,13 +2745,6 @@ sub findMap
     push @pattern_r_auto, $auto if $preserves_patterns;
 	}
 	@r_auto = @pattern_r_auto;
-	# Find product graph automorphisms
-	my @p_auto   = $pg->isomorphicToSubgraph($pg);
-	
-	# Set up product automorphism hash (includes identity - trivial autmorphism)
-	my %p_auto_hash = ();
-	foreach my $auto (@p_auto)
-	{  $p_auto_hash{ $auto->toString() } = 1;  }
 
 	# For each R automorphism we're checking the existence
 	# of a P automorphism.  Specifically, find autoP s.t for all r
@@ -2762,6 +2755,10 @@ sub findMap
 	# of the Rule Group, RG.  If not, the automorphism corresponds to a new
 	# class of reaction mechanism.
 	#
+	# Verify the induced permutation directly on $pg instead of enumerating
+	# all product graph automorphisms, which blows up as N! for high product
+	# symmetry (issue #214).
+	#
 	# See "getInducedPermutation" for more notes.
 	my @RuleGroup = ();
 	my @candP = ();
@@ -2769,7 +2766,7 @@ sub findMap
 	{
 	    my ($permP, $err) = $auto->get_induced_permutation( $map );
 		push @candP,$permP;
-	    if ( exists $p_auto_hash{ $permP->toString() } )
+	    if ( $pg->isAutomorphism( $permP ) )
 	    {   push @RuleGroup, $auto;   }
 	}
 	
@@ -2900,6 +2897,7 @@ sub findMap
 		print $autfile "Reactant Automorphisms (autoR:R->R)\n";
 		map { print $autfile $_->toString()."\n"; } @r_auto;
 		print $autfile "Product Automorphisms (autoP:P->P)\n";
+		my @p_auto = $pg->isomorphicToSubgraph($pg);
 		map { print $autfile $_->toString()."\n"; } @p_auto;
 		print $autfile "Candidate Product Automorphisms (candP = map o autoR o map^-1, candP:P->P)\n";
 		map { print $autfile $_->toString()."\n"; } @candP;

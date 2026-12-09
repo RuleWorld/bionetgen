@@ -389,6 +389,18 @@ if(BNG_PERL_EXECUTABLE)
             "-DEXPECTED_MARKER=units=uM-1.s-1"
             -P ${CMAKE_CURRENT_SOURCE_DIR}/test_bng2_net_contains.cmake
     )
+
+    add_test(
+        NAME bng2_issue_214_high_product_symmetry
+        COMMAND ${CMAKE_COMMAND}
+            -DBNG_PERL_EXECUTABLE=${BNG_PERL_EXECUTABLE}
+            -DBNG2_PATH=${CMAKE_CURRENT_SOURCE_DIR}/../bng2/BNG2.pl
+            -DMODEL_PATH=${CMAKE_CURRENT_SOURCE_DIR}/fixtures/issue_214_high_product_symmetry.bngl
+            -DOUTPUT_PATH=${CMAKE_CURRENT_BINARY_DIR}/issue_214/issue_214_high_product_symmetry.net
+            "-DEXPECTED_MARKER=#R_ENTCS"
+            -P ${CMAKE_CURRENT_SOURCE_DIR}/test_bng2_net_contains.cmake
+    )
+    set_tests_properties(bng2_issue_214_high_product_symmetry PROPERTIES TIMEOUT 10)
 endif()
 
 add_executable(test_GraphTypeRegistry ast/test_GraphTypeRegistry.cpp)
