@@ -14,13 +14,26 @@ add_test(NAME localfunc_test COMMAND localfunc_test)
 add_executable(test_run_network test_run_network.cpp)
 target_link_libraries(test_run_network PRIVATE Catch2::Catch2WithMain Catch2::Catch2)
 
-# Pass the absolute path to the compiled run_network executable
+# Pass the absolute path to the compiled run_network executable. The
+# bng2 Makefile installs it in bng2/bin, where BNG2.pl looks for it.
 target_compile_definitions(test_run_network PRIVATE
-    RUN_NETWORK_PATH="${CMAKE_CURRENT_SOURCE_DIR}/../bng2/Network3/run_network"
+    RUN_NETWORK_PATH="${CMAKE_CURRENT_SOURCE_DIR}/../bng2/bin/run_network${CMAKE_EXECUTABLE_SUFFIX}"
 )
 
 include(Catch)
-catch_discover_tests(test_run_network)
+# Catch2 exits with 4 when a test case SKIPs (run_network not built).
+catch_discover_tests(test_run_network PROPERTIES SKIP_RETURN_CODE 4)
+
+# run_network's uniform random number generator (issue #367), built from source
+add_executable(test_network3_random
+    test_network3_random.cpp
+    ${CMAKE_CURRENT_SOURCE_DIR}/../bng2/Network3/src/util/mathutils/random.c
+)
+target_include_directories(test_network3_random PRIVATE
+    ${CMAKE_CURRENT_SOURCE_DIR}/../bng2/Network3/src/util/mathutils
+)
+target_link_libraries(test_network3_random PRIVATE Catch2::Catch2WithMain Catch2::Catch2)
+catch_discover_tests(test_network3_random)
 
 add_executable(test_pla_simulator test_pla_simulator.cpp)
 target_include_directories(test_pla_simulator PRIVATE
