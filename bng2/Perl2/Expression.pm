@@ -729,7 +729,7 @@ sub operate
                 # declared later.
                 my $index = $tfun_data->{index};
                 if ( $plist  and  $allowForward  and  defined $index
-                     and  $index =~ /^\w+$/  and  $index ne 'time'  and  $index ne 't' )
+                     and  $index =~ /^[A-Za-z_]\w*$/  and  $index ne 'time'  and  $index ne 't' )
                 {
                     my ($param) = $plist->lookup($index);
                     unless ( defined $param ) {  $plist->set($index);  }

@@ -5216,7 +5216,7 @@ void validate_tfuns_for_ssa() {
 
 		// Check if time-indexed
 		if (index_name == "time" || index_name == "t") {
-			cerr << "ERROR: Time-indexed tfun not supported for SSA simulation\n";
+			cerr << "ERROR: Time-indexed tfun not supported for SSA or PSA simulation\n";
 			cerr << "       Function index: " << index_name << "\n";
 			cerr << "       Standard Gillespie algorithm is invalid for time-dependent rates\n";
 			cerr << "       Use ODE method (method=>\"ode\") or index tfun by observable/parameter\n";
