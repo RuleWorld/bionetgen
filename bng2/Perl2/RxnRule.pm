@@ -2684,6 +2684,63 @@ sub findMap
 
 	## finished compartment changes.
 
+	# Warn when a multi-reactant rule places reactants in compartments that
+	# cannot form an interacting set (issue #232).
+	if ( @{$rr->Reactants} > 1 )
+	{
+		my $incompat = !SpeciesGraph::interactingSet( @{$rr->Reactants} );
+		if ( !$incompat )
+		{
+			# Also check molecule-level compartment specifications (e.g. A()@C1 + B()@C3)
+			# when every reactant pattern has an unambiguous compartment and none can
+			# bridge via a surface-anchored complex.
+			my @eff_comps;
+			my $all_defined = 1;
+			foreach my $r ( @{$rr->Reactants} )
+			{
+				if ( defined $r->Compartment )
+				{
+					push @eff_comps, $r->Compartment;
+				}
+				elsif ( @{$r->Molecules} == 1 && defined $r->Molecules->[0]->Compartment
+				        && @{$r->Molecules->[0]->Components} == 0 )
+				{
+					push @eff_comps, $r->Molecules->[0]->Compartment;
+				}
+				else
+				{
+					$all_defined = 0;
+					last;
+				}
+			}
+			if ( $all_defined && @eff_comps > 1 )
+			{
+				my ($vol, $surf);
+				foreach my $c (@eff_comps)
+				{
+					if ( $c->SpatialDimensions == 2 )
+					{
+						if ( defined $surf && $surf != $c ) { $incompat = 1; last; }
+						$surf = $c;
+					}
+					elsif ( $c->SpatialDimensions == 3 )
+					{
+						if ( defined $vol && $vol != $c ) { $incompat = 1; last; }
+						$vol = $c;
+					}
+				}
+				if ( !$incompat && defined $surf && defined $vol && !$surf->adjacent($vol) )
+				{
+					$incompat = 1;
+				}
+			}
+		}
+		if ($incompat)
+		{
+			send_warning( sprintf("Reaction rule '%s' has reactants in incompatible compartments and will never generate reactions.", $rr->Name) );
+		}
+	}
+
 
     # Determine the reaction center of this rule
     my $err = $rr->find_reaction_center( $mapr_new );

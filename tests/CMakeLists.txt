@@ -401,6 +401,28 @@ if(BNG_PERL_EXECUTABLE)
             -P ${CMAKE_CURRENT_SOURCE_DIR}/test_bng2_net_contains.cmake
     )
     set_tests_properties(bng2_issue_214_high_product_symmetry PROPERTIES TIMEOUT 10)
+
+    add_test(
+        NAME bng2_issue_232_incompatible_compartments
+        COMMAND ${CMAKE_COMMAND}
+            -DBNG_PERL_EXECUTABLE=${BNG_PERL_EXECUTABLE}
+            -DBNG2_PATH=${CMAKE_CURRENT_SOURCE_DIR}/../bng2/BNG2.pl
+            -DMODEL_PATH=${CMAKE_CURRENT_SOURCE_DIR}/fixtures/issue_232_incompatible_compartments.bngl
+            -DOUTPUT_DIR=${CMAKE_CURRENT_BINARY_DIR}/issue_232_incompat
+            "-DEXPECTED_OUTPUT=incompatible compartments"
+            -P ${CMAKE_CURRENT_SOURCE_DIR}/test_bng2_output_contains.cmake
+    )
+
+    add_test(
+        NAME bng2_issue_232_adjacent_compartments
+        COMMAND ${CMAKE_COMMAND}
+            -DBNG_PERL_EXECUTABLE=${BNG_PERL_EXECUTABLE}
+            -DBNG2_PATH=${CMAKE_CURRENT_SOURCE_DIR}/../bng2/BNG2.pl
+            -DMODEL_PATH=${CMAKE_CURRENT_SOURCE_DIR}/fixtures/issue_232_adjacent_compartments.bngl
+            -DOUTPUT_DIR=${CMAKE_CURRENT_BINARY_DIR}/issue_232_adj
+            "-DFORBIDDEN_OUTPUT=incompatible compartments"
+            -P ${CMAKE_CURRENT_SOURCE_DIR}/test_bng2_output_contains.cmake
+    )
 endif()
 
 add_executable(test_GraphTypeRegistry ast/test_GraphTypeRegistry.cpp)
