@@ -436,6 +436,28 @@ if(BNG_PERL_EXECUTABLE)
             -P ${CMAKE_CURRENT_SOURCE_DIR}/test_bng2_output_contains.cmake
     )
     set_tests_properties(bng2_issue_292_otf_ssa PROPERTIES TIMEOUT 15)
+
+    add_test(
+        NAME bng2_issue_160_output_step_interval
+        COMMAND ${CMAKE_COMMAND}
+            -DBNG_PERL_EXECUTABLE=${BNG_PERL_EXECUTABLE}
+            -DBNG2_PATH=${CMAKE_CURRENT_SOURCE_DIR}/../bng2/BNG2.pl
+            -DMODEL_PATH=${CMAKE_CURRENT_SOURCE_DIR}/fixtures/issue_160_output_step_interval.bngl
+            -DOUTPUT_DIR=${CMAKE_CURRENT_BINARY_DIR}/issue_160
+            "-DEXPECTED_FILE=issue_160_output_step_interval.gdat"
+            -P ${CMAKE_CURRENT_SOURCE_DIR}/test_bng2_output_contains.cmake
+    )
+
+    add_test(
+        NAME bng2_issue_175_boolean_obs_and_scan
+        COMMAND ${CMAKE_COMMAND}
+            -DBNG_PERL_EXECUTABLE=${BNG_PERL_EXECUTABLE}
+            -DBNG2_PATH=${CMAKE_CURRENT_SOURCE_DIR}/../bng2/BNG2.pl
+            -DMODEL_PATH=${CMAKE_CURRENT_SOURCE_DIR}/fixtures/issue_175_boolean_obs_and_scan.bngl
+            -DOUTPUT_DIR=${CMAKE_CURRENT_BINARY_DIR}/issue_175
+            "-DEXPECTED_FILE=issue_175_boolean_obs_and_scan_k_syn.scan"
+            -P ${CMAKE_CURRENT_SOURCE_DIR}/test_bng2_output_contains.cmake
+    )
 endif()
 
 add_executable(test_GraphTypeRegistry ast/test_GraphTypeRegistry.cpp)

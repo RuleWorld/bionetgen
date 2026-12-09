@@ -1,0 +1,22 @@
+# Validation test for issue #160: SSA with output_step_interval.
+begin model
+begin parameters
+  k_deg 0.5
+end parameters
+begin molecule types
+  A()
+end molecule types
+begin seed species
+  A() 50
+end seed species
+begin observables
+  Molecules Atot A()
+end observables
+begin reaction rules
+  A() -> 0 k_deg
+end reaction rules
+end model
+begin actions
+  generate_network({overwrite=>1})
+  simulate({method=>"ssa",t_end=>5,output_step_interval=>5,seed=>160})
+end actions

@@ -1,0 +1,27 @@
+# Validation test for issue #175: boolean logic in observables/functions and parameter_scan.
+begin model
+begin parameters
+  k_deg 1.0
+  k_syn 5.0
+end parameters
+begin molecule types
+  A()
+end molecule types
+begin seed species
+  A() 10
+end seed species
+begin observables
+  Molecules Atot A()
+end observables
+begin functions
+  active() = if(Atot > 1 && Atot < 50, k_deg, 0.5*k_deg)
+end functions
+begin reaction rules
+  0 -> A() k_syn
+  A() -> 0 active()
+end reaction rules
+end model
+begin actions
+  generate_network({overwrite=>1})
+  parameter_scan({parameter=>"k_syn",par_min=>3,par_max=>9,n_scan_pts=>3,method=>"ode",t_end=>5,n_steps=>10})
+end actions
