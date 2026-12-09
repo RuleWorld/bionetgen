@@ -366,6 +366,18 @@ if(BNG_PERL_EXECUTABLE)
             "-DEXPECTED_ERROR=Labeled edges mixed with wildcard"
             -P ${CMAKE_CURRENT_SOURCE_DIR}/test_bng2_expected_error.cmake
     )
+
+    add_test(
+        NAME bng2_issue_344_forward_param_homodimer
+        COMMAND ${CMAKE_COMMAND}
+            -DBNG_PERL_EXECUTABLE=${BNG_PERL_EXECUTABLE}
+            -DBNG2_PATH=${CMAKE_CURRENT_SOURCE_DIR}/../bng2/BNG2.pl
+            -DMODEL_PATH=${CMAKE_CURRENT_SOURCE_DIR}/fixtures/issue_344_forward_param_homodimer.bngl
+            -DOUTPUT_PATH=${CMAKE_CURRENT_BINARY_DIR}/issue_344/issue_344_forward_param_homodimer.net
+            "-DEXPECTED_MARKER=# ConstantExpression"
+            "-DFORBIDDEN_MARKER=k_chain()"
+            -P ${CMAKE_CURRENT_SOURCE_DIR}/test_bng2_net_contains.cmake
+    )
 endif()
 
 add_executable(test_GraphTypeRegistry ast/test_GraphTypeRegistry.cpp)
