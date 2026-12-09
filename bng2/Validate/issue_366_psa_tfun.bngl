@@ -1,0 +1,61 @@
+# Regression test for issue #366: table functions (tfun) under PSA.
+# run_network's SSA and PSA read every tfun as 0, so a reaction whose rate is a
+# tfun of an observable, a parameter or a function never fired. Same model as
+# issue_366_ssa_tfun.bngl. With poplevel=>100 every population stays below
+# 2*poplevel, so PSA does not scale any reaction and fires one event at a time.
+#
+# Each molecule type is an independent subsystem whose final state does not
+# depend on the random number stream:
+#   A: rate fA() = tfun(Atot) is 1e3 while Atot > 50.5 and 0 below, so exactly
+#      50 of the 100 A() degrade and A ends at 50. A tfun that is never
+#      updated leaves A at 100; one that is set once but not updated after
+#      events empties A (0); one that lags by an event leaves A at 49.
+#   B: same, but the tfun is indexed by the function cB() = Btot, so cB must
+#      be evaluated before the tfun in fB(). B ends at 50.
+#   C: rate fC() = tfun(pC) is indexed by a constant parameter and is 1e3,
+#      so all C() degrade and C ends at 0 (100 if the tfun reads 0).
+#   D: D() starts at 0.7, which is rounded to 1. fD() = tfun(Dtot) is 0 below
+#      Dtot = 0.8 and 1e3 above, so the one D() degrades (D ends at 0) only if
+#      observables and functions are recomputed after rounding.
+# Expected at t_end: Atot = Btot = 50, Ctot = Dtot = 0, cB = 50,
+# fA = fB = fD = 0, fC = 1e3.
+begin model
+begin parameters
+  pC 1
+end parameters
+begin molecule types
+  A()
+  B()
+  C()
+  D()
+end molecule types
+begin seed species
+  A() 100
+  B() 100
+  C() 100
+  D() 0.7
+end seed species
+begin observables
+  Molecules Atot A()
+  Molecules Btot B()
+  Molecules Ctot C()
+  Molecules Dtot D()
+end observables
+begin functions
+  fA() = tfun([0,50.5,100],[0,1e3,1e3], Atot, method=>"step")
+  cB() = Btot
+  fB() = tfun([0,50.5,100],[0,1e3,1e3], cB, method=>"step")
+  fC() = tfun([0,0.5,2],[0,1e3,1e3], pC, method=>"step")
+  fD() = tfun([0,0.8,2],[0,1e3,1e3], Dtot, method=>"step")
+end functions
+begin reaction rules
+  A() -> 0 fA()
+  B() -> 0 fB()
+  C() -> 0 fC()
+  D() -> 0 fD()
+end reaction rules
+end model
+begin actions
+generate_network({overwrite=>1})
+simulate({method=>"psa",poplevel=>100,t_end=>1,n_steps=>1,seed=>366,print_functions=>1})
+end actions

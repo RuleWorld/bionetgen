@@ -721,6 +721,19 @@ sub operate
             my $tfun_data = parse_tfun_syntax($sptr);
             if ($tfun_data) {
                 $expr->tfunData($tfun_data);
+
+                # The call is now a 0.0 placeholder, so the index is never read
+                # as a variable below. Register a forward reference to it here,
+                # as for any variable, so that a function used as the index is
+                # written to the .net file before this one even when it is
+                # declared later.
+                my $index = $tfun_data->{index};
+                if ( $plist  and  $allowForward  and  defined $index
+                     and  $index =~ /^[A-Za-z_]\w*$/  and  $index ne 'time'  and  $index ne 't' )
+                {
+                    my ($param) = $plist->lookup($index);
+                    unless ( defined $param ) {  $plist->set($index);  }
+                }
             }
         }
         # End tfun parsing
