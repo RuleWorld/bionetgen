@@ -220,3 +220,65 @@ TEST_CASE("run_network ODE updates time() during integration steps (issue #373)"
 
     fs::remove_all(dir);
 }
+
+TEST_CASE("run_network SSA and PSA do not segfault on EOF when edge species populates (issue #361)", "[run_network][ssa][psa][edgepop]") {
+    namespace fs = std::filesystem;
+    if (!file_exists(RUN_NETWORK_PATH)) {
+        SKIP("run_network executable not found at " << RUN_NETWORK_PATH);
+    }
+
+    fs::path dir = fs::temp_directory_path() / "bng_issue_361_eof";
+    fs::remove_all(dir);
+    fs::create_directories(dir);
+
+    fs::path net_path = dir / "syn.net";
+    {
+        std::ofstream net(net_path);
+        net << "begin parameters\n"
+            << "    1 k1 100\n"
+            << "end parameters\n"
+            << "begin species\n"
+            << "    1 A() 0\n"
+            << "end species\n"
+            << "begin reactions\n"
+            << "    1 0 1 k1\n"
+            << "end reactions\n"
+            << "begin groups\n"
+            << "    1 Atot 1\n"
+            << "end groups\n";
+    }
+
+#ifdef _WIN32
+    const std::string null_in = "NUL";
+#else
+    const std::string null_in = "/dev/null";
+#endif
+
+    for (const std::string& flags : {std::string("-p ssa -h 1"), std::string("-p psa --poplevel 100 -h 1")}) {
+        fs::path out_prefix = dir / (flags.find("psa") != std::string::npos ? "out_psa" : "out_ssa");
+        std::ostringstream cmd;
+        cmd << "\"" << RUN_NETWORK_PATH << "\""
+            << " -o \"" << out_prefix.string() << "\" " << flags
+            << " -g \"" << net_path.string() << "\""
+            << " \"" << net_path.string() << "\" 0.5 4"
+            << " < " << null_in
+            << " > \"" << (dir / "out.log").string() << "\" 2>&1";
+        INFO("flags: " << flags);
+        REQUIRE(run_shell(cmd.str()) == 0);
+
+        std::ifstream gdat(out_prefix.string() + ".gdat");
+        REQUIRE(gdat.is_open());
+        std::string line, last;
+        while (std::getline(gdat, line)) {
+            if (!line.empty() && line[0] != '#') last = line;
+        }
+        REQUIRE_FALSE(last.empty());
+        std::istringstream fields(last);
+        double t = -1.0, a = -1.0;
+        fields >> t >> a;
+        CHECK(t == Catch::Approx(2.0).margin(1e-9));
+        CHECK(a > 0.0);
+    }
+
+    fs::remove_all(dir);
+}

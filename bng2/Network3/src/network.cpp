@@ -5881,8 +5881,8 @@ int update_concentrations(int irxn) {
 		fflush(stdout);
 		/* Process return data */
 		line = get_line(stdin);
-		/* Only read data preceded by read command, otherwise continue */
-		if (strncmp("read", line, 4) == 0) {
+		/* Only read data preceded by read command, otherwise continue (issue #361: guard NULL at EOF) */
+		if (line && strncmp("read", line, 4) == 0) {
 			/* Read new species */
 			spec_new = read_Elt_array(stdin, &line_number, (char*)"species", &n_spec_new, 0x0);
 			append_Elt_array(network.species, spec_new);
@@ -6029,8 +6029,8 @@ int update_concentrations_psa(int irxn) {
 		fflush(stdout);
 		/* Process return data */
 		line = get_line(stdin);
-		/* Only read data preceded by read command, otherwise continue */
-		if (strncmp("read", line, 4) == 0) {
+		/* Only read data preceded by read command, otherwise continue (issue #361: guard NULL at EOF) */
+		if (line && strncmp("read", line, 4) == 0) {
 			/* Read new species */
 			spec_new = read_Elt_array(stdin, &line_number, (char*)"species", &n_spec_new, 0x0);
 			append_Elt_array(network.species, spec_new);
