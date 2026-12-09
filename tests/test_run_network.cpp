@@ -1,4 +1,7 @@
 #include <catch2/catch_test_macros.hpp>
+#include <catch2/catch_approx.hpp>
+#include <chrono>
+#include <cmath>
 #include <string>
 #include <iostream>
 #include <fstream>
@@ -154,4 +157,212 @@ TEST_CASE("run_network SSA is unbiased for small consecutive seeds", "[run_netwo
     CHECK(n_zero <= 46);
     CHECK(sum / n_seeds >= 0.80);
     CHECK(sum / n_seeds <= 1.70);
+}
+
+TEST_CASE("run_network ODE updates time() during integration steps (issue #373)", "[run_network][ode][time]") {
+    namespace fs = std::filesystem;
+    if (!file_exists(RUN_NETWORK_PATH)) {
+        SKIP("run_network executable not found at " << RUN_NETWORK_PATH);
+    }
+
+    fs::path dir = fs::temp_directory_path() / "bng_issue_373_time_ode";
+    fs::remove_all(dir);
+    fs::create_directories(dir);
+
+    // dA/dt = -t * A, A(0) = 1 => A(t) = exp(-t^2 / 2). At t = 2, A(2) = exp(-2).
+    fs::path net_path = dir / "time_ode.net";
+    {
+        std::ofstream net(net_path);
+        net << "begin parameters\n"
+            << "    1 _rateLaw1 1\n"
+            << "end parameters\n"
+            << "begin species\n"
+            << "    1 A() 1\n"
+            << "end species\n"
+            << "begin reactions\n"
+            << "    1 1 0 k\n"
+            << "end reactions\n"
+            << "begin groups\n"
+            << "    1 Atot 1\n"
+            << "end groups\n"
+            << "begin functions\n"
+            << "    1 k() time()\n"
+            << "end functions\n";
+    }
+
+    const double expected = std::exp(-2.0);
+    for (int n_steps : {1, 10, 100}) {
+        fs::path out_prefix = dir / ("out_" + std::to_string(n_steps));
+        double dt = 2.0 / static_cast<double>(n_steps);
+        std::ostringstream cmd;
+        cmd << "\"" << RUN_NETWORK_PATH << "\""
+            << " -o \"" << out_prefix.string() << "\""
+            << " -p cvode -a 1e-8 -r 1e-8"
+            << " -g \"" << net_path.string() << "\""
+            << " \"" << net_path.string() << "\" " << dt << " " << n_steps
+            << " > \"" << (dir / "out.log").string() << "\" 2>&1";
+        REQUIRE(run_shell(cmd.str()) == 0);
+
+        std::ifstream gdat(out_prefix.string() + ".gdat");
+        REQUIRE(gdat.is_open());
+        std::string line, last;
+        while (std::getline(gdat, line)) {
+            if (!line.empty() && line[0] != '#') last = line;
+        }
+        REQUIRE_FALSE(last.empty());
+        std::istringstream fields(last);
+        double t = -1.0, a = -1.0;
+        fields >> t >> a;
+        INFO("n_steps=" << n_steps << ", t=" << t << ", A(2)=" << a << ", expected=" << expected);
+        CHECK(t == Catch::Approx(2.0).margin(1e-9));
+        CHECK(a == Catch::Approx(expected).epsilon(1e-4));
+    }
+
+    fs::remove_all(dir);
+}
+
+TEST_CASE("run_network SSA and PSA do not segfault on EOF when edge species populates (issue #361)", "[run_network][ssa][psa][edgepop]") {
+    namespace fs = std::filesystem;
+    if (!file_exists(RUN_NETWORK_PATH)) {
+        SKIP("run_network executable not found at " << RUN_NETWORK_PATH);
+    }
+
+    fs::path dir = fs::temp_directory_path() / "bng_issue_361_eof";
+    fs::remove_all(dir);
+    fs::create_directories(dir);
+
+    fs::path net_path = dir / "syn.net";
+    {
+        std::ofstream net(net_path);
+        net << "begin parameters\n"
+            << "    1 k1 100\n"
+            << "end parameters\n"
+            << "begin species\n"
+            << "    1 A() 0\n"
+            << "end species\n"
+            << "begin reactions\n"
+            << "    1 0 1 k1\n"
+            << "end reactions\n"
+            << "begin groups\n"
+            << "    1 Atot 1\n"
+            << "end groups\n";
+    }
+
+#ifdef _WIN32
+    const std::string null_in = "NUL";
+#else
+    const std::string null_in = "/dev/null";
+#endif
+
+    for (const std::string& flags : {std::string("-p ssa -h 1"), std::string("-p psa --poplevel 100 -h 1")}) {
+        fs::path out_prefix = dir / (flags.find("psa") != std::string::npos ? "out_psa" : "out_ssa");
+        std::ostringstream cmd;
+        cmd << "\"" << RUN_NETWORK_PATH << "\""
+            << " -o \"" << out_prefix.string() << "\" " << flags
+            << " -g \"" << net_path.string() << "\""
+            << " \"" << net_path.string() << "\" 0.5 4"
+            << " < " << null_in
+            << " > \"" << (dir / "out.log").string() << "\" 2>&1";
+        INFO("flags: " << flags);
+        REQUIRE(run_shell(cmd.str()) == 0);
+
+        std::ifstream gdat(out_prefix.string() + ".gdat");
+        REQUIRE(gdat.is_open());
+        std::string line, last;
+        while (std::getline(gdat, line)) {
+            if (!line.empty() && line[0] != '#') last = line;
+        }
+        REQUIRE_FALSE(last.empty());
+        std::istringstream fields(last);
+        double t = -1.0, a = -1.0;
+        fields >> t >> a;
+        CHECK(t == Catch::Approx(2.0).margin(1e-9));
+        CHECK(a > 0.0);
+    }
+
+    fs::remove_all(dir);
+}
+
+TEST_CASE("run_network SSA bubbles fast reactions at end of reaction list (issue #265)", "[run_network][ssa][perf]") {
+    namespace fs = std::filesystem;
+    if (!file_exists(RUN_NETWORK_PATH)) {
+        SKIP("run_network executable not found at " << RUN_NETWORK_PATH);
+    }
+
+    fs::path dir = fs::temp_directory_path() / "bng_issue_265_ssa_order";
+    fs::remove_all(dir);
+    fs::create_directories(dir);
+
+    const int N = 200;
+    auto write_ring = [&](const fs::path& p, bool fast_last) {
+        std::ofstream net(p);
+        net << "begin parameters\n"
+            << "    1 k_slow 1e-3\n"
+            << "    2 k_fast 50.0\n"
+            << "end parameters\n"
+            << "begin species\n";
+        for (int i = 1; i <= N; ++i) {
+            net << "    " << i << " S" << i << "() 10\n";
+        }
+        net << "end species\nbegin reactions\n";
+        int r = 1;
+        if (!fast_last) {
+            net << "    " << r++ << " 1 2 k_fast\n";
+            net << "    " << r++ << " 2 1 k_fast\n";
+        }
+        for (int i = 1; i <= N; ++i) {
+            int next = (i % N) + 1;
+            net << "    " << r++ << " " << i << " " << next << " k_slow\n";
+        }
+        if (fast_last) {
+            net << "    " << r++ << " 1 2 k_fast\n";
+            net << "    " << r++ << " 2 1 k_fast\n";
+        }
+        net << "end reactions\nbegin groups\n"
+            << "    1 Stot ";
+        for (int i = 1; i <= N; ++i) {
+            if (i > 1) net << ",";
+            net << i;
+        }
+        net << "\nend groups\n";
+    };
+
+    fs::path first_net = dir / "fast_first.net";
+    fs::path last_net = dir / "fast_last.net";
+    write_ring(first_net, false);
+    write_ring(last_net, true);
+
+    auto run_timed = [&](const fs::path& net_path, const std::string& tag) {
+        fs::path out_prefix = dir / tag;
+        std::ostringstream cmd;
+        cmd << "\"" << RUN_NETWORK_PATH << "\""
+            << " -o \"" << out_prefix.string() << "\" -p ssa -h 42"
+            << " -g \"" << net_path.string() << "\""
+            << " \"" << net_path.string() << "\" 20.0 5"
+            << " > \"" << (dir / (tag + ".log")).string() << "\" 2>&1";
+        auto t0 = std::chrono::steady_clock::now();
+        REQUIRE(run_shell(cmd.str()) == 0);
+        auto t1 = std::chrono::steady_clock::now();
+
+        std::ifstream gdat(out_prefix.string() + ".gdat");
+        REQUIRE(gdat.is_open());
+        std::string line, last;
+        while (std::getline(gdat, line)) {
+            if (!line.empty() && line[0] != '#') last = line;
+        }
+        std::istringstream fields(last);
+        double t = 0.0, stot = 0.0;
+        fields >> t >> stot;
+        CHECK(stot == Catch::Approx(static_cast<double>(N * 10)).margin(1e-9));
+        return std::chrono::duration<double>(t1 - t0).count();
+    };
+
+    double dt_first = run_timed(first_net, "first");
+    double dt_last = run_timed(last_net, "last");
+    INFO("fast_first=" << dt_first << "s, fast_last=" << dt_last << "s");
+    // Before #265 fix, fast_last is 3-4x slower than fast_first.
+    // With the fix, both should be nearly identical (allow generous 2.2x margin for CI jitter).
+    CHECK(dt_last <= std::max(dt_first * 2.2, dt_first + 0.15));
+
+    fs::remove_all(dir);
 }

@@ -2445,8 +2445,8 @@ int init_network(Rxn_array* reactions, Elt_array* rates, Elt_array* species, Gro
 	/* Initialize function call counters */
 	network.n_deriv_calls = network.n_rate_calls = 0;
 
-	/* Initialize time pointer (tfun flag is set during read_functions_array) */
-	network.time_pointer = NULL;
+	/* Note: network.time_pointer and network.has_tfuns are set during read_functions_array()
+	 * before init_network() is called; do not clear them here (issue #373). */
 
 	return (0);
 }
@@ -5767,7 +5767,17 @@ int select_next_rxn() {
         // Sorted linear search
 	    for (irxn=0; irxn < (int)GSP.prop.size(); ++irxn) {
 		    a_sum += GSP.a[GSP.prop[irxn]];
-		    if (f <= a_sum) break;
+		    if (f <= a_sum) {
+			    int chosen = GSP.prop[irxn];
+			    // Bubble a fast chosen reaction forward as well so reactions at the
+			    // end of GSP.prop do not stay stuck behind slower ones (issue #265).
+			    if ( irxn > 0  &&  GSP.a[GSP.prop[irxn]] > GSP.a[GSP.prop[irxn-1]] ) {
+				    temp_prop = GSP.prop[irxn];
+				    GSP.prop[irxn] = GSP.prop[irxn-1];
+				    GSP.prop[irxn-1] = temp_prop;
+			    }
+			    return chosen;
+		    }
             // speed up direct Gillespie method: if neighboring propensites are in descending order, swap them
 		    if ( irxn > 0  &&  GSP.a[GSP.prop[irxn]] > GSP.a[GSP.prop[irxn-1]] ) {
 		    		temp_prop = GSP.prop[irxn];
@@ -5881,8 +5891,8 @@ int update_concentrations(int irxn) {
 		fflush(stdout);
 		/* Process return data */
 		line = get_line(stdin);
-		/* Only read data preceded by read command, otherwise continue */
-		if (strncmp("read", line, 4) == 0) {
+		/* Only read data preceded by read command, otherwise continue (issue #361: guard NULL at EOF) */
+		if (line && strncmp("read", line, 4) == 0) {
 			/* Read new species */
 			spec_new = read_Elt_array(stdin, &line_number, (char*)"species", &n_spec_new, 0x0);
 			append_Elt_array(network.species, spec_new);
@@ -6029,8 +6039,8 @@ int update_concentrations_psa(int irxn) {
 		fflush(stdout);
 		/* Process return data */
 		line = get_line(stdin);
-		/* Only read data preceded by read command, otherwise continue */
-		if (strncmp("read", line, 4) == 0) {
+		/* Only read data preceded by read command, otherwise continue (issue #361: guard NULL at EOF) */
+		if (line && strncmp("read", line, 4) == 0) {
 			/* Read new species */
 			spec_new = read_Elt_array(stdin, &line_number, (char*)"species", &n_spec_new, 0x0);
 			append_Elt_array(network.species, spec_new);
