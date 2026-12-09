@@ -1,0 +1,38 @@
+# Regression test for issue #292: on-the-fly SSA network expansion completes cleanly.
+begin model
+begin parameters
+  NA         6.02214076e23
+  V_sim      1e-15
+  RT         3
+  ST         2*RT
+  LT         100
+  K          3e7
+  k_dimless  5
+  koff       1
+  kp1        K*koff/(NA*V_sim)
+  kp2        k_dimless/ST*koff
+end parameters
+begin molecule types
+  L(r,r)
+  R(l,l)
+end molecule types
+begin seed species
+  L(r,r)  LT
+  R(l,l)  RT
+end seed species
+begin observables
+  Molecules  Obs_L_xlinked   L(r!+,r!+)
+  Molecules  Obs_L_singly    L(r!+,r)
+  Molecules  Obs_L_free      L(r,r)
+  Molecules  Obs_R_bound     R(l!+)
+end observables
+begin reaction rules
+  L(r,r) + R(l) -> L(r!1,r).R(l!1)  kp1
+  L(r!+,r) + R(l) -> L(r!+,r!1).R(l!1)  kp2
+  L(r!1).R(l!1) -> L(r) + R(l)  koff
+end reaction rules
+end model
+begin actions
+  generate_network({max_iter=>1,overwrite=>1})
+  simulate({method=>"ssa",suffix=>"ssa",t_start=>0,t_end=>5,n_steps=>25,seed=>1})
+end actions

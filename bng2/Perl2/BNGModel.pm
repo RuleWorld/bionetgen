@@ -1386,13 +1386,16 @@ sub readSBML
         my $name  = shift @_;
         my @array = ();
 
+        my $keep_comments = ($name eq 'parameters') ? 1 : 0;
         my $got_end = 0;
-        while ( $_ = get_line() )
+        while ( $_ = get_line($keep_comments) )
         {
+            my $check_line = $_;
+            $check_line =~ s/\#.*$// if $keep_comments;
             # Look for end of block or errors
-            if ( s/^\s*end\s+// )
+            if ( $check_line =~ s/^\s*end\s+// )
             {
-                my $ename = $_;
+                my $ename = $check_line;
                 $ename =~ s/\s*$//;
                 $ename =~ s/\s+/ /g;
                 if ( $ename ne $name )
@@ -1406,7 +1409,7 @@ sub readSBML
                     last;
                 }
             }
-            elsif ( /^\s*begin\s*/ )
+            elsif ( $check_line =~ /^\s*begin\s*/ )
             {
                 return [], errgen("begin block before end of previous block $name");
             }
@@ -1441,12 +1444,21 @@ sub readSBML
 
     sub get_line
     {
+        my $keep_comments = @_ ? shift @_ : 0;
         my $line;
         while ( $line = shift @$file_data )
         {
             ++$line_number;
             chomp $line;                         # remove newline character
-            $line =~ s/\#.*$//;                  # remove comments
+            my $comment = '';
+            if ( $keep_comments && $line =~ s/(\#.*)$// )
+            {
+                $comment = $1;
+            }
+            else
+            {
+                $line =~ s/\#.*$//;              # remove comments
+            }
             next unless ($line =~ /\S+/);        # skip blank lines
             while ( $line =~ s/\\\s*$// )
             {   # line continuations "\"
@@ -1454,9 +1466,17 @@ sub readSBML
                 ++$line_number;
                 my $nline = shift @$file_data;
                 chomp $nline;
-                $nline =~ s/\#.*$//;             # remove comments
+                if ( $keep_comments && $nline =~ s/(\#.*)$// )
+                {
+                    $comment = $1 if ($comment eq '');
+                }
+                else
+                {
+                    $nline =~ s/\#.*$//;         # remove comments
+                }
                 $line .= $nline;                 # append to previous line    
             }
+            $line .= " $comment" if ($keep_comments && $comment ne '');
             last;
         }
         return $line;

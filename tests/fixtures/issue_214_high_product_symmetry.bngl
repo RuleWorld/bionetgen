@@ -1,0 +1,19 @@
+# Regression test for issue #214: high product-side symmetry (9 H + 6 A = 9!*6! = 261M automorphisms)
+# must not hang during rule parsing.
+begin model
+begin parameters
+  k1 1.0
+end parameters
+begin molecule types
+  E()
+  H()
+  A()
+end molecule types
+begin seed species
+  E() 10
+end seed species
+begin reaction rules
+  R_ENTCS: E() -> H() + H() + H() + H() + H() + H() + H() + H() + H() + A() + A() + A() + A() + A() + A() k1
+end reaction rules
+end model
+generate_network({overwrite=>1})

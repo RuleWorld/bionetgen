@@ -3383,6 +3383,102 @@ sub isomorphicToSubgraph
 }
 
 
+# Check in O(|V| + |E|) time whether a candidate Map $perm is a graph
+# automorphism of $sg, avoiding O(N!) enumeration of all automorphisms
+# (issue #214).
+sub isAutomorphism
+{
+    my $sg   = shift @_;
+    my $perm = shift @_;
+
+    return 0 unless defined $perm;
+    return 1 if $sg->isNull();
+
+    my $mapF = $perm->MapF;
+    return 0 unless defined $mapF;
+
+    my $molecules = $sg->Molecules;
+    my $adj       = $sg->Adjacency;
+    my $nmol      = scalar @$molecules;
+
+    my @mol_used = (0) x $nmol;
+    for ( my $im1 = 0; $im1 < $nmol; ++$im1 )
+    {
+        my $im2 = $mapF->{$im1};
+        return 0 unless ( defined $im2 && $im2 =~ /^\d+$/ && $im2 < $nmol );
+        return 0 if $mol_used[$im2];
+        $mol_used[$im2] = 1;
+
+        my $m1 = $molecules->[$im1];
+        my $m2 = $molecules->[$im2];
+        return 0 unless ( $m1->Name eq $m2->Name );
+
+        if ( defined $m1->Compartment || defined $m2->Compartment )
+        {
+            return 0 unless ( defined $m1->Compartment && defined $m2->Compartment );
+            return 0 unless ( $m1->Compartment == $m2->Compartment );
+        }
+
+        my $c1 = $m1->Components;
+        my $c2 = $m2->Components;
+        my $ncomp = scalar @$c1;
+        return 0 unless ( $ncomp == scalar @$c2 );
+
+        my @comp_used = (0) x $ncomp;
+        for ( my $ic1 = 0; $ic1 < $ncomp; ++$ic1 )
+        {
+            my $tcomp = $mapF->{"$im1.$ic1"};
+            return 0 unless ( defined $tcomp && $tcomp =~ /^(\d+)\.(\d+)$/ );
+            my ($tm, $ic2) = ($1, $2);
+            return 0 unless ( $tm == $im2 && $ic2 < $ncomp );
+            return 0 if $comp_used[$ic2];
+            $comp_used[$ic2] = 1;
+
+            my $ci1 = $c1->[$ic1];
+            my $ci2 = $c2->[$ic2];
+            return 0 unless ( $ci1->Name eq $ci2->Name );
+
+            if ( defined $ci1->State || defined $ci2->State )
+            {
+                return 0 unless ( defined $ci1->State && defined $ci2->State );
+                return 0 unless ( $ci1->State eq $ci2->State );
+            }
+
+            if ( defined $ci1->Compartment || defined $ci2->Compartment )
+            {
+                return 0 unless ( defined $ci1->Compartment && defined $ci2->Compartment );
+                return 0 unless ( $ci1->Compartment eq $ci2->Compartment );
+            }
+
+            my $e1 = $ci1->Edges;
+            my $e2 = $ci2->Edges;
+            return 0 unless ( scalar @$e1 == scalar @$e2 );
+            if ( @$e1 )
+            {
+                my $w1 = ($e1->[0] =~ /^[+?]$/) ? $e1->[0] : '';
+                my $w2 = ($e2->[0] =~ /^[+?]$/) ? $e2->[0] : '';
+                return 0 unless ( $w1 eq $w2 );
+            }
+        }
+    }
+
+    # Verify adjacency preservation
+    foreach my $p1 ( keys %$adj )
+    {
+        next unless ( ref $adj->{$p1} eq 'HASH' );
+        my $p2 = $mapF->{$p1};
+        return 0 unless ( defined $p2 && ref $adj->{$p2} eq 'HASH' );
+        foreach my $q1 ( keys %{$adj->{$p1}} )
+        {
+            my $q2 = $mapF->{$q1};
+            return 0 unless ( defined $q2 && exists $adj->{$p2}{$q2} );
+        }
+    }
+
+    return 1;
+}
+
+
 
 ###
 ###

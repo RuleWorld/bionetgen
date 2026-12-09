@@ -1,0 +1,20 @@
+# Regression test for issue #216: copy inline parameter comments from BNGL to NET.
+begin model
+begin parameters
+  k_1 10 # units=s-1
+  k_2 2*k_1 # units=uM-1.s-1
+end parameters
+begin molecule types
+  A()
+end molecule types
+begin seed species
+  A() 100
+end seed species
+begin observables
+  Molecules Atot A()
+end observables
+begin reaction rules
+  A() -> 0 k_1
+end reaction rules
+end model
+generate_network({overwrite=>1})

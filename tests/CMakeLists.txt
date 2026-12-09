@@ -344,6 +344,125 @@ if(BNG_PERL_EXECUTABLE)
             "-DFORBIDDEN_MARKER=1 F() tfun"
             -P ${CMAKE_CURRENT_SOURCE_DIR}/test_bng2_net_contains.cmake
     )
+
+    add_test(
+        NAME bng2_issue_260_labeled_then_wildcard
+        COMMAND ${CMAKE_COMMAND}
+            -DBNG_PERL_EXECUTABLE=${BNG_PERL_EXECUTABLE}
+            -DBNG2_PATH=${CMAKE_CURRENT_SOURCE_DIR}/../bng2/BNG2.pl
+            -DMODEL_PATH=${CMAKE_CURRENT_SOURCE_DIR}/fixtures/issue_260_labeled_then_wildcard.bngl
+            -DOUTPUT_DIR=${CMAKE_CURRENT_BINARY_DIR}/issue_260_plus
+            "-DEXPECTED_ERROR=Labeled edges mixed with wildcard"
+            -P ${CMAKE_CURRENT_SOURCE_DIR}/test_bng2_expected_error.cmake
+    )
+
+    add_test(
+        NAME bng2_issue_260_labeled_then_qmark
+        COMMAND ${CMAKE_COMMAND}
+            -DBNG_PERL_EXECUTABLE=${BNG_PERL_EXECUTABLE}
+            -DBNG2_PATH=${CMAKE_CURRENT_SOURCE_DIR}/../bng2/BNG2.pl
+            -DMODEL_PATH=${CMAKE_CURRENT_SOURCE_DIR}/fixtures/issue_260_labeled_then_qmark.bngl
+            -DOUTPUT_DIR=${CMAKE_CURRENT_BINARY_DIR}/issue_260_qmark
+            "-DEXPECTED_ERROR=Labeled edges mixed with wildcard"
+            -P ${CMAKE_CURRENT_SOURCE_DIR}/test_bng2_expected_error.cmake
+    )
+
+    add_test(
+        NAME bng2_issue_344_forward_param_homodimer
+        COMMAND ${CMAKE_COMMAND}
+            -DBNG_PERL_EXECUTABLE=${BNG_PERL_EXECUTABLE}
+            -DBNG2_PATH=${CMAKE_CURRENT_SOURCE_DIR}/../bng2/BNG2.pl
+            -DMODEL_PATH=${CMAKE_CURRENT_SOURCE_DIR}/fixtures/issue_344_forward_param_homodimer.bngl
+            -DOUTPUT_PATH=${CMAKE_CURRENT_BINARY_DIR}/issue_344/issue_344_forward_param_homodimer.net
+            "-DEXPECTED_MARKER=# ConstantExpression"
+            "-DFORBIDDEN_MARKER=k_chain()"
+            -P ${CMAKE_CURRENT_SOURCE_DIR}/test_bng2_net_contains.cmake
+    )
+
+    add_test(
+        NAME bng2_issue_216_param_comments
+        COMMAND ${CMAKE_COMMAND}
+            -DBNG_PERL_EXECUTABLE=${BNG_PERL_EXECUTABLE}
+            -DBNG2_PATH=${CMAKE_CURRENT_SOURCE_DIR}/../bng2/BNG2.pl
+            -DMODEL_PATH=${CMAKE_CURRENT_SOURCE_DIR}/fixtures/issue_216_param_comments.bngl
+            -DOUTPUT_PATH=${CMAKE_CURRENT_BINARY_DIR}/issue_216/issue_216_param_comments.net
+            "-DEXPECTED_MARKER=units=uM-1.s-1"
+            -P ${CMAKE_CURRENT_SOURCE_DIR}/test_bng2_net_contains.cmake
+    )
+
+    add_test(
+        NAME bng2_issue_214_high_product_symmetry
+        COMMAND ${CMAKE_COMMAND}
+            -DBNG_PERL_EXECUTABLE=${BNG_PERL_EXECUTABLE}
+            -DBNG2_PATH=${CMAKE_CURRENT_SOURCE_DIR}/../bng2/BNG2.pl
+            -DMODEL_PATH=${CMAKE_CURRENT_SOURCE_DIR}/fixtures/issue_214_high_product_symmetry.bngl
+            -DOUTPUT_PATH=${CMAKE_CURRENT_BINARY_DIR}/issue_214/issue_214_high_product_symmetry.net
+            "-DEXPECTED_MARKER=#R_ENTCS"
+            -P ${CMAKE_CURRENT_SOURCE_DIR}/test_bng2_net_contains.cmake
+    )
+    set_tests_properties(bng2_issue_214_high_product_symmetry PROPERTIES TIMEOUT 10)
+
+    add_test(
+        NAME bng2_issue_232_incompatible_compartments
+        COMMAND ${CMAKE_COMMAND}
+            -DBNG_PERL_EXECUTABLE=${BNG_PERL_EXECUTABLE}
+            -DBNG2_PATH=${CMAKE_CURRENT_SOURCE_DIR}/../bng2/BNG2.pl
+            -DMODEL_PATH=${CMAKE_CURRENT_SOURCE_DIR}/fixtures/issue_232_incompatible_compartments.bngl
+            -DOUTPUT_DIR=${CMAKE_CURRENT_BINARY_DIR}/issue_232_incompat
+            "-DEXPECTED_OUTPUT=incompatible compartments"
+            -P ${CMAKE_CURRENT_SOURCE_DIR}/test_bng2_output_contains.cmake
+    )
+
+    add_test(
+        NAME bng2_issue_232_adjacent_compartments
+        COMMAND ${CMAKE_COMMAND}
+            -DBNG_PERL_EXECUTABLE=${BNG_PERL_EXECUTABLE}
+            -DBNG2_PATH=${CMAKE_CURRENT_SOURCE_DIR}/../bng2/BNG2.pl
+            -DMODEL_PATH=${CMAKE_CURRENT_SOURCE_DIR}/fixtures/issue_232_adjacent_compartments.bngl
+            -DOUTPUT_DIR=${CMAKE_CURRENT_BINARY_DIR}/issue_232_adj
+            "-DFORBIDDEN_OUTPUT=incompatible compartments"
+            -P ${CMAKE_CURRENT_SOURCE_DIR}/test_bng2_output_contains.cmake
+    )
+
+    set(BNG2_RUN_NETWORK_BIN "${CMAKE_CURRENT_SOURCE_DIR}/../bng2/bin/run_network${CMAKE_EXECUTABLE_SUFFIX}")
+
+    add_test(
+        NAME bng2_issue_292_otf_ssa
+        COMMAND ${CMAKE_COMMAND}
+            -DBNG_PERL_EXECUTABLE=${BNG_PERL_EXECUTABLE}
+            -DBNG2_PATH=${CMAKE_CURRENT_SOURCE_DIR}/../bng2/BNG2.pl
+            -DMODEL_PATH=${CMAKE_CURRENT_SOURCE_DIR}/fixtures/issue_292_otf_ssa.bngl
+            -DOUTPUT_DIR=${CMAKE_CURRENT_BINARY_DIR}/issue_292_otf
+            -DREQUIRE_RUN_NETWORK=${BNG2_RUN_NETWORK_BIN}
+            "-DEXPECTED_OUTPUT=new species"
+            "-DEXPECTED_FILE=issue_292_otf_ssa_ssa.gdat"
+            -P ${CMAKE_CURRENT_SOURCE_DIR}/test_bng2_output_contains.cmake
+    )
+    set_tests_properties(bng2_issue_292_otf_ssa PROPERTIES TIMEOUT 15)
+
+    add_test(
+        NAME bng2_issue_160_output_step_interval
+        COMMAND ${CMAKE_COMMAND}
+            -DBNG_PERL_EXECUTABLE=${BNG_PERL_EXECUTABLE}
+            -DBNG2_PATH=${CMAKE_CURRENT_SOURCE_DIR}/../bng2/BNG2.pl
+            -DMODEL_PATH=${CMAKE_CURRENT_SOURCE_DIR}/fixtures/issue_160_output_step_interval.bngl
+            -DOUTPUT_DIR=${CMAKE_CURRENT_BINARY_DIR}/issue_160
+            -DREQUIRE_RUN_NETWORK=${BNG2_RUN_NETWORK_BIN}
+            "-DEXPECTED_FILE=issue_160_output_step_interval.gdat"
+            -P ${CMAKE_CURRENT_SOURCE_DIR}/test_bng2_output_contains.cmake
+    )
+
+    add_test(
+        NAME bng2_issue_175_boolean_obs_and_scan
+        COMMAND ${CMAKE_COMMAND}
+            -DBNG_PERL_EXECUTABLE=${BNG_PERL_EXECUTABLE}
+            -DBNG2_PATH=${CMAKE_CURRENT_SOURCE_DIR}/../bng2/BNG2.pl
+            -DMODEL_PATH=${CMAKE_CURRENT_SOURCE_DIR}/fixtures/issue_175_boolean_obs_and_scan.bngl
+            -DOUTPUT_DIR=${CMAKE_CURRENT_BINARY_DIR}/issue_175
+            -DREQUIRE_RUN_NETWORK=${BNG2_RUN_NETWORK_BIN}
+            "-DEXPECTED_FILE=issue_175_boolean_obs_and_scan_k_syn.scan"
+            -P ${CMAKE_CURRENT_SOURCE_DIR}/test_bng2_output_contains.cmake
+    )
 endif()
 
 add_executable(test_GraphTypeRegistry ast/test_GraphTypeRegistry.cpp)

@@ -1,0 +1,22 @@
+# Regression test for issue #344: forward-referenced parameters should be
+# reclassified from provisional Function to ConstantExpression in ParamList::check.
+begin model
+begin parameters
+  k_chain  k_on
+  k_on     k_on_raw
+  k_off    k_off_raw
+  k_on_raw 0.5
+  k_off_raw 0.1
+end parameters
+begin molecule types
+  A(d,s~0~1)
+end molecule types
+begin seed species
+  A(d,s~0) 10
+  A(d,s~1) 10
+end seed species
+begin reaction rules
+  R1: A(d) + A(d) <-> A(d!1).A(d!1) k_chain, k_off
+end reaction rules
+end model
+generate_network({overwrite=>1})

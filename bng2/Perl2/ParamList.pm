@@ -23,10 +23,11 @@ use BNGUtils("isReal","send_warning");
 # Members
 struct ParamList =>
 {
-    Parent    => 'ParamList',
-    Array     => '@',
-    Hash      => '%',
-    Unchecked => '@'
+    Parent          => 'ParamList',
+    Array           => '@',
+    Hash            => '%',
+    Unchecked       => '@',
+    ProvisionalFunc => '%',
 };
 
 
@@ -212,6 +213,17 @@ sub readString
     my $sptr = \$string;
     my ($name, $val);
 
+    # Preserve optional inline comment (issue #216)
+    my $comment = '';
+    if ( $$sptr =~ s/\#(.*)$// )
+    {
+        $comment = $1;
+        $comment =~ s/^\s+|\s+$//g;
+        # Avoid duplicating BNG's own "# Constant" / "# ConstantExpression" tag on .net round-trips
+        $comment =~ s/^(?:ConstantExpression|Constant)(?:\s+|$)//;
+        $comment =~ s/^\s+|\s+$//g;
+    }
+
     # Remove leading whitespace
     $$sptr =~ s/^\s*//;
     
@@ -232,6 +244,7 @@ sub readString
 	{ 
 		return "Syntax error (parameter name begins with a number) at '$$sptr'";
 	}
+    $name = $1;
 
     # Convert non assignment format to assignment
     unless ( $$sptr =~ /^\w+\s*=/ )
@@ -250,6 +263,12 @@ sub readString
     # string should be empty now.
     if ($$sptr) {  return "Syntax error (invalid trailing characters) at $$sptr";  }
     $expr->setAllowForward(0);
+
+    if ( $comment ne '' )
+    {
+        my ($param) = $plist->lookup($name);
+        $param->Comment($comment) if defined $param;
+    }
 
     return '';
 }
@@ -465,6 +484,7 @@ sub set
 
     # Set Param->Expression
     $param->Expr($rhs);
+    delete $plist->ProvisionalFunc->{$param->Name};
     
     # Set Param->Type
     if ($type ne '')
@@ -506,6 +526,11 @@ sub set
             my @args = keys %{$vhash->{Local}};
             $fun->Args([@args]);
             $param->Ref($fun);
+            # Track parameters provisionally typed as Function solely due to forward references (issue #344)
+            if ( exists $vhash->{'UNDEF'} && !exists $vhash->{'Observable'} && !exists $vhash->{'Function'} )
+            {
+                $plist->ProvisionalFunc->{$param->Name} = 1;
+            }
         }
         elsif ( $vhash->{'Constant'} or $vhash->{'ConstantExpression'} )
         {
@@ -617,13 +642,14 @@ sub writeBNGL
 
         }
 
+        my $comment = (defined $param->Comment && $param->Comment ne '') ? $param->Comment : '';
         if ( $user_params->{'pretty_formatting'} )
         {   # no parameter type
-            $out .= "\n";
+            $out .= ($comment ne '') ? "  # $comment\n" : "\n";
         }
         else
         {   # include parameter type
-            $out .= "  # " . $param->Type . "\n";
+            $out .= "  # " . $param->Type . (($comment ne '') ? "  $comment" : "") . "\n";
         }
 
         ++$iparam; 
@@ -839,6 +865,32 @@ sub check
     # Reset list of Unchecked parameters if all parameters passed checks.
     unless ( $err )
     {
+        # Reclassify forward-referenced parameters that were provisionally marked as
+        # Function solely because their RHS referenced a later-defined parameter (issue #344).
+        if ( %{$plist->ProvisionalFunc} )
+        {
+            my $changed = 1;
+            while ($changed)
+            {
+                $changed = 0;
+                foreach my $pname ( keys %{$plist->ProvisionalFunc} )
+                {
+                    my ($param) = $plist->lookup($pname);
+                    next unless defined $param && defined $param->Expr && $param->Type eq 'Function';
+                    my $vhash = $param->Expr->getVariables($plist);
+                    next if ( exists $vhash->{'Observable'} || exists $vhash->{'Function'} || exists $vhash->{'UNDEF'} );
+                    if ( $vhash->{'Constant'} || $vhash->{'ConstantExpression'} )
+                    {   $param->setType('ConstantExpression');   }
+                    else
+                    {   $param->setType('Constant');   }
+                    $param->Ref(undef);
+                    delete $plist->ProvisionalFunc->{$pname};
+                    $changed = 1;
+                }
+            }
+            %{$plist->ProvisionalFunc} = ();
+        }
+
         undef @{$plist->Unchecked};
         #printf "Unchecked=%d\n", scalar(@{$plist->Unchecked});
     }
