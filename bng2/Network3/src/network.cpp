@@ -2445,8 +2445,8 @@ int init_network(Rxn_array* reactions, Elt_array* rates, Elt_array* species, Gro
 	/* Initialize function call counters */
 	network.n_deriv_calls = network.n_rate_calls = 0;
 
-	/* Initialize time pointer (tfun flag is set during read_functions_array) */
-	network.time_pointer = NULL;
+	/* Note: network.time_pointer and network.has_tfuns are set during read_functions_array()
+	 * before init_network() is called; do not clear them here (issue #373). */
 
 	return (0);
 }

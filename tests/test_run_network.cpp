@@ -1,4 +1,7 @@
 #include <catch2/catch_test_macros.hpp>
+#include <catch2/catch_approx.hpp>
+#include <chrono>
+#include <cmath>
 #include <string>
 #include <iostream>
 #include <fstream>
@@ -154,4 +157,66 @@ TEST_CASE("run_network SSA is unbiased for small consecutive seeds", "[run_netwo
     CHECK(n_zero <= 46);
     CHECK(sum / n_seeds >= 0.80);
     CHECK(sum / n_seeds <= 1.70);
+}
+
+TEST_CASE("run_network ODE updates time() during integration steps (issue #373)", "[run_network][ode][time]") {
+    namespace fs = std::filesystem;
+    if (!file_exists(RUN_NETWORK_PATH)) {
+        SKIP("run_network executable not found at " << RUN_NETWORK_PATH);
+    }
+
+    fs::path dir = fs::temp_directory_path() / "bng_issue_373_time_ode";
+    fs::remove_all(dir);
+    fs::create_directories(dir);
+
+    // dA/dt = -t * A, A(0) = 1 => A(t) = exp(-t^2 / 2). At t = 2, A(2) = exp(-2).
+    fs::path net_path = dir / "time_ode.net";
+    {
+        std::ofstream net(net_path);
+        net << "begin parameters\n"
+            << "    1 _rateLaw1 1\n"
+            << "end parameters\n"
+            << "begin species\n"
+            << "    1 A() 1\n"
+            << "end species\n"
+            << "begin reactions\n"
+            << "    1 1 0 k\n"
+            << "end reactions\n"
+            << "begin groups\n"
+            << "    1 Atot 1\n"
+            << "end groups\n"
+            << "begin functions\n"
+            << "    1 k() time()\n"
+            << "end functions\n";
+    }
+
+    const double expected = std::exp(-2.0);
+    for (int n_steps : {1, 10, 100}) {
+        fs::path out_prefix = dir / ("out_" + std::to_string(n_steps));
+        double dt = 2.0 / static_cast<double>(n_steps);
+        std::ostringstream cmd;
+        cmd << "\"" << RUN_NETWORK_PATH << "\""
+            << " -o \"" << out_prefix.string() << "\""
+            << " -p cvode -a 1e-8 -r 1e-8"
+            << " -g \"" << net_path.string() << "\""
+            << " \"" << net_path.string() << "\" " << dt << " " << n_steps
+            << " > \"" << (dir / "out.log").string() << "\" 2>&1";
+        REQUIRE(run_shell(cmd.str()) == 0);
+
+        std::ifstream gdat(out_prefix.string() + ".gdat");
+        REQUIRE(gdat.is_open());
+        std::string line, last;
+        while (std::getline(gdat, line)) {
+            if (!line.empty() && line[0] != '#') last = line;
+        }
+        REQUIRE_FALSE(last.empty());
+        std::istringstream fields(last);
+        double t = -1.0, a = -1.0;
+        fields >> t >> a;
+        INFO("n_steps=" << n_steps << ", t=" << t << ", A(2)=" << a << ", expected=" << expected);
+        CHECK(t == Catch::Approx(2.0).margin(1e-9));
+        CHECK(a == Catch::Approx(expected).epsilon(1e-4));
+    }
+
+    fs::remove_all(dir);
 }
