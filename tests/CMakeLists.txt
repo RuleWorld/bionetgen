@@ -319,6 +319,18 @@ if(BNG_PERL_EXECUTABLE)
             "-DFORBIDDEN_MARKER=A(x!1,y).B(a!1)"
             -P ${CMAKE_CURRENT_SOURCE_DIR}/test_bng2_net_contains.cmake
     )
+
+    add_test(
+        NAME bng2_issue_366_tfun_index_declared_later
+        COMMAND ${CMAKE_COMMAND}
+            -DBNG_PERL_EXECUTABLE=${BNG_PERL_EXECUTABLE}
+            -DBNG2_PATH=${CMAKE_CURRENT_SOURCE_DIR}/../bng2/BNG2.pl
+            -DMODEL_PATH=${CMAKE_CURRENT_SOURCE_DIR}/fixtures/issue_366_tfun_index_declared_later.bngl
+            -DOUTPUT_PATH=${CMAKE_CURRENT_BINARY_DIR}/issue_366_tfun_index/issue_366_tfun_index_declared_later.net
+            "-DEXPECTED_MARKER=1 c() Atot"
+            "-DFORBIDDEN_MARKER=1 F() tfun"
+            -P ${CMAKE_CURRENT_SOURCE_DIR}/test_bng2_net_contains.cmake
+    )
 endif()
 
 add_executable(test_GraphTypeRegistry ast/test_GraphTypeRegistry.cpp)

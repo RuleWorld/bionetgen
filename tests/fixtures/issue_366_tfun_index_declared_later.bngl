@@ -1,0 +1,23 @@
+# Companion to issue #366: a function used as a tfun index but declared after
+# the tfun must still be written to the .net file first. run_network resolves
+# a tfun index when it reads the tfun, so with c() written second it stopped
+# with "tfun index variable 'c' not found".
+begin model
+begin molecule types
+  A()
+end molecule types
+begin seed species
+  A() 100
+end seed species
+begin observables
+  Molecules Atot A()
+end observables
+begin functions
+  F() = tfun([0,50.5,100],[0,1e3,1e3], c, method=>"step")
+  c() = Atot
+end functions
+begin reaction rules
+  A() -> 0 F()
+end reaction rules
+end model
+generate_network({overwrite=>1})
