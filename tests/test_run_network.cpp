@@ -282,3 +282,87 @@ TEST_CASE("run_network SSA and PSA do not segfault on EOF when edge species popu
 
     fs::remove_all(dir);
 }
+
+TEST_CASE("run_network SSA bubbles fast reactions at end of reaction list (issue #265)", "[run_network][ssa][perf]") {
+    namespace fs = std::filesystem;
+    if (!file_exists(RUN_NETWORK_PATH)) {
+        SKIP("run_network executable not found at " << RUN_NETWORK_PATH);
+    }
+
+    fs::path dir = fs::temp_directory_path() / "bng_issue_265_ssa_order";
+    fs::remove_all(dir);
+    fs::create_directories(dir);
+
+    const int N = 200;
+    auto write_ring = [&](const fs::path& p, bool fast_last) {
+        std::ofstream net(p);
+        net << "begin parameters\n"
+            << "    1 k_slow 1e-3\n"
+            << "    2 k_fast 50.0\n"
+            << "end parameters\n"
+            << "begin species\n";
+        for (int i = 1; i <= N; ++i) {
+            net << "    " << i << " S" << i << "() 10\n";
+        }
+        net << "end species\nbegin reactions\n";
+        int r = 1;
+        if (!fast_last) {
+            net << "    " << r++ << " 1 2 k_fast\n";
+            net << "    " << r++ << " 2 1 k_fast\n";
+        }
+        for (int i = 1; i <= N; ++i) {
+            int next = (i % N) + 1;
+            net << "    " << r++ << " " << i << " " << next << " k_slow\n";
+        }
+        if (fast_last) {
+            net << "    " << r++ << " 1 2 k_fast\n";
+            net << "    " << r++ << " 2 1 k_fast\n";
+        }
+        net << "end reactions\nbegin groups\n"
+            << "    1 Stot ";
+        for (int i = 1; i <= N; ++i) {
+            if (i > 1) net << ",";
+            net << i;
+        }
+        net << "\nend groups\n";
+    };
+
+    fs::path first_net = dir / "fast_first.net";
+    fs::path last_net = dir / "fast_last.net";
+    write_ring(first_net, false);
+    write_ring(last_net, true);
+
+    auto run_timed = [&](const fs::path& net_path, const std::string& tag) {
+        fs::path out_prefix = dir / tag;
+        std::ostringstream cmd;
+        cmd << "\"" << RUN_NETWORK_PATH << "\""
+            << " -o \"" << out_prefix.string() << "\" -p ssa -h 42"
+            << " -g \"" << net_path.string() << "\""
+            << " \"" << net_path.string() << "\" 20.0 5"
+            << " > \"" << (dir / (tag + ".log")).string() << "\" 2>&1";
+        auto t0 = std::chrono::steady_clock::now();
+        REQUIRE(run_shell(cmd.str()) == 0);
+        auto t1 = std::chrono::steady_clock::now();
+
+        std::ifstream gdat(out_prefix.string() + ".gdat");
+        REQUIRE(gdat.is_open());
+        std::string line, last;
+        while (std::getline(gdat, line)) {
+            if (!line.empty() && line[0] != '#') last = line;
+        }
+        std::istringstream fields(last);
+        double t = 0.0, stot = 0.0;
+        fields >> t >> stot;
+        CHECK(stot == Catch::Approx(static_cast<double>(N * 10)).margin(1e-9));
+        return std::chrono::duration<double>(t1 - t0).count();
+    };
+
+    double dt_first = run_timed(first_net, "first");
+    double dt_last = run_timed(last_net, "last");
+    INFO("fast_first=" << dt_first << "s, fast_last=" << dt_last << "s");
+    // Before #265 fix, fast_last is 3-4x slower than fast_first.
+    // With the fix, both should be nearly identical (allow generous 2.2x margin for CI jitter).
+    CHECK(dt_last <= std::max(dt_first * 2.2, dt_first + 0.15));
+
+    fs::remove_all(dir);
+}

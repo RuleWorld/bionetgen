@@ -5767,7 +5767,17 @@ int select_next_rxn() {
         // Sorted linear search
 	    for (irxn=0; irxn < (int)GSP.prop.size(); ++irxn) {
 		    a_sum += GSP.a[GSP.prop[irxn]];
-		    if (f <= a_sum) break;
+		    if (f <= a_sum) {
+			    int chosen = GSP.prop[irxn];
+			    // Bubble a fast chosen reaction forward as well so reactions at the
+			    // end of GSP.prop do not stay stuck behind slower ones (issue #265).
+			    if ( irxn > 0  &&  GSP.a[GSP.prop[irxn]] > GSP.a[GSP.prop[irxn-1]] ) {
+				    temp_prop = GSP.prop[irxn];
+				    GSP.prop[irxn] = GSP.prop[irxn-1];
+				    GSP.prop[irxn-1] = temp_prop;
+			    }
+			    return chosen;
+		    }
             // speed up direct Gillespie method: if neighboring propensites are in descending order, swap them
 		    if ( irxn > 0  &&  GSP.a[GSP.prop[irxn]] > GSP.a[GSP.prop[irxn-1]] ) {
 		    		temp_prop = GSP.prop[irxn];
