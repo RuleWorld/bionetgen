@@ -344,6 +344,28 @@ if(BNG_PERL_EXECUTABLE)
             "-DFORBIDDEN_MARKER=1 F() tfun"
             -P ${CMAKE_CURRENT_SOURCE_DIR}/test_bng2_net_contains.cmake
     )
+
+    add_test(
+        NAME bng2_issue_260_labeled_then_wildcard
+        COMMAND ${CMAKE_COMMAND}
+            -DBNG_PERL_EXECUTABLE=${BNG_PERL_EXECUTABLE}
+            -DBNG2_PATH=${CMAKE_CURRENT_SOURCE_DIR}/../bng2/BNG2.pl
+            -DMODEL_PATH=${CMAKE_CURRENT_SOURCE_DIR}/fixtures/issue_260_labeled_then_wildcard.bngl
+            -DOUTPUT_DIR=${CMAKE_CURRENT_BINARY_DIR}/issue_260_plus
+            "-DEXPECTED_ERROR=Labeled edges mixed with wildcard"
+            -P ${CMAKE_CURRENT_SOURCE_DIR}/test_bng2_expected_error.cmake
+    )
+
+    add_test(
+        NAME bng2_issue_260_labeled_then_qmark
+        COMMAND ${CMAKE_COMMAND}
+            -DBNG_PERL_EXECUTABLE=${BNG_PERL_EXECUTABLE}
+            -DBNG2_PATH=${CMAKE_CURRENT_SOURCE_DIR}/../bng2/BNG2.pl
+            -DMODEL_PATH=${CMAKE_CURRENT_SOURCE_DIR}/fixtures/issue_260_labeled_then_qmark.bngl
+            -DOUTPUT_DIR=${CMAKE_CURRENT_BINARY_DIR}/issue_260_qmark
+            "-DEXPECTED_ERROR=Labeled edges mixed with wildcard"
+            -P ${CMAKE_CURRENT_SOURCE_DIR}/test_bng2_expected_error.cmake
+    )
 endif()
 
 add_executable(test_GraphTypeRegistry ast/test_GraphTypeRegistry.cpp)

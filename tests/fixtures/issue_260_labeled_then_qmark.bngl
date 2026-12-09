@@ -1,0 +1,15 @@
+# Regression test for issue #260: labeled bond followed by '?' wildcard on same component.
+begin model
+begin molecule types
+  A(b)
+  B(a)
+end molecule types
+begin seed species
+  A(b) 10
+  B(a) 10
+end seed species
+begin reaction rules
+  A(b!1!?).B(a!1) -> A(b) + B(a) 1
+end reaction rules
+end model
+generate_network({overwrite=>1})

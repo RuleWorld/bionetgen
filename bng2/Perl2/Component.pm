@@ -95,14 +95,17 @@ sub readString
                 # Bond label or wildcard
 	            if ( $arg =~ /^[+?]$/ )
                 { 
-	                if ($edge_wildcard or $edge_labels)
+	                if ($edge_wildcard)
                     {   return undef, "Multiple edge wildcards in component";   }
+                    if ($edge_labels)
+                    {   return undef, "Labeled edges mixed with wildcard";   }
 	                $edge_wildcard=1;
 	            }
                 else
                 {
                     if ($edge_wildcard)
                     {   return undef, "Labeled edges mixed with wildcard";   }
+                    $edge_labels=1;
                 }
 	            push @{$comp->Edges}, $arg;
             }
