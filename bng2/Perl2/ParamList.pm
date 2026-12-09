@@ -213,6 +213,17 @@ sub readString
     my $sptr = \$string;
     my ($name, $val);
 
+    # Preserve optional inline comment (issue #216)
+    my $comment = '';
+    if ( $$sptr =~ s/\#(.*)$// )
+    {
+        $comment = $1;
+        $comment =~ s/^\s+|\s+$//g;
+        # Avoid duplicating BNG's own "# Constant" / "# ConstantExpression" tag on .net round-trips
+        $comment =~ s/^(?:ConstantExpression|Constant)(?:\s+|$)//;
+        $comment =~ s/^\s+|\s+$//g;
+    }
+
     # Remove leading whitespace
     $$sptr =~ s/^\s*//;
     
@@ -233,6 +244,7 @@ sub readString
 	{ 
 		return "Syntax error (parameter name begins with a number) at '$$sptr'";
 	}
+    $name = $1;
 
     # Convert non assignment format to assignment
     unless ( $$sptr =~ /^\w+\s*=/ )
@@ -251,6 +263,12 @@ sub readString
     # string should be empty now.
     if ($$sptr) {  return "Syntax error (invalid trailing characters) at $$sptr";  }
     $expr->setAllowForward(0);
+
+    if ( $comment ne '' )
+    {
+        my ($param) = $plist->lookup($name);
+        $param->Comment($comment) if defined $param;
+    }
 
     return '';
 }
@@ -624,13 +642,14 @@ sub writeBNGL
 
         }
 
+        my $comment = (defined $param->Comment && $param->Comment ne '') ? $param->Comment : '';
         if ( $user_params->{'pretty_formatting'} )
         {   # no parameter type
-            $out .= "\n";
+            $out .= ($comment ne '') ? "  # $comment\n" : "\n";
         }
         else
         {   # include parameter type
-            $out .= "  # " . $param->Type . "\n";
+            $out .= "  # " . $param->Type . (($comment ne '') ? "  $comment" : "") . "\n";
         }
 
         ++$iparam; 

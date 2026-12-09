@@ -378,6 +378,17 @@ if(BNG_PERL_EXECUTABLE)
             "-DFORBIDDEN_MARKER=k_chain()"
             -P ${CMAKE_CURRENT_SOURCE_DIR}/test_bng2_net_contains.cmake
     )
+
+    add_test(
+        NAME bng2_issue_216_param_comments
+        COMMAND ${CMAKE_COMMAND}
+            -DBNG_PERL_EXECUTABLE=${BNG_PERL_EXECUTABLE}
+            -DBNG2_PATH=${CMAKE_CURRENT_SOURCE_DIR}/../bng2/BNG2.pl
+            -DMODEL_PATH=${CMAKE_CURRENT_SOURCE_DIR}/fixtures/issue_216_param_comments.bngl
+            -DOUTPUT_PATH=${CMAKE_CURRENT_BINARY_DIR}/issue_216/issue_216_param_comments.net
+            "-DEXPECTED_MARKER=units=uM-1.s-1"
+            -P ${CMAKE_CURRENT_SOURCE_DIR}/test_bng2_net_contains.cmake
+    )
 endif()
 
 add_executable(test_GraphTypeRegistry ast/test_GraphTypeRegistry.cpp)

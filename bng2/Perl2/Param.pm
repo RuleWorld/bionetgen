@@ -27,6 +27,7 @@ struct Param =>
     CVodeRef => '$',          # describes the parameter location in a CVode vector
     Index    => '$',          # vector index for network outputs.  NOTE: Constant and ConstantExpression type
                               #   are indexed separately from Observable type.  Function and Local types not indexed.
+    Comment  => '$',          # Optional inline comment preserved from BNGL parameter declaration (issue #216)
 };
 
 
