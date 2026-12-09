@@ -18,4 +18,3 @@ begin reaction rules
 end reaction rules
 end model
 generate_network({overwrite=>1})
-simulate({method=>"ode",t_end=>1,n_steps=>5})

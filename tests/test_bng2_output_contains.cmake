@@ -2,6 +2,11 @@
 # optionally checks stdout/stderr for EXPECTED_OUTPUT / FORBIDDEN_OUTPUT,
 # and optionally checks that EXPECTED_FILE exists and is non-empty.
 
+if(DEFINED REQUIRE_RUN_NETWORK AND NOT EXISTS "${REQUIRE_RUN_NETWORK}")
+    message(STATUS "Skipping test: run_network not built at ${REQUIRE_RUN_NETWORK}")
+    return()
+endif()
+
 get_filename_component(output_dir "${OUTPUT_DIR}" ABSOLUTE)
 file(MAKE_DIRECTORY "${output_dir}")
 

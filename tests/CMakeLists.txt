@@ -424,6 +424,8 @@ if(BNG_PERL_EXECUTABLE)
             -P ${CMAKE_CURRENT_SOURCE_DIR}/test_bng2_output_contains.cmake
     )
 
+    set(BNG2_RUN_NETWORK_BIN "${CMAKE_CURRENT_SOURCE_DIR}/../bng2/bin/run_network${CMAKE_EXECUTABLE_SUFFIX}")
+
     add_test(
         NAME bng2_issue_292_otf_ssa
         COMMAND ${CMAKE_COMMAND}
@@ -431,6 +433,7 @@ if(BNG_PERL_EXECUTABLE)
             -DBNG2_PATH=${CMAKE_CURRENT_SOURCE_DIR}/../bng2/BNG2.pl
             -DMODEL_PATH=${CMAKE_CURRENT_SOURCE_DIR}/fixtures/issue_292_otf_ssa.bngl
             -DOUTPUT_DIR=${CMAKE_CURRENT_BINARY_DIR}/issue_292_otf
+            -DREQUIRE_RUN_NETWORK=${BNG2_RUN_NETWORK_BIN}
             "-DEXPECTED_OUTPUT=new species"
             "-DEXPECTED_FILE=issue_292_otf_ssa_ssa.gdat"
             -P ${CMAKE_CURRENT_SOURCE_DIR}/test_bng2_output_contains.cmake
@@ -444,6 +447,7 @@ if(BNG_PERL_EXECUTABLE)
             -DBNG2_PATH=${CMAKE_CURRENT_SOURCE_DIR}/../bng2/BNG2.pl
             -DMODEL_PATH=${CMAKE_CURRENT_SOURCE_DIR}/fixtures/issue_160_output_step_interval.bngl
             -DOUTPUT_DIR=${CMAKE_CURRENT_BINARY_DIR}/issue_160
+            -DREQUIRE_RUN_NETWORK=${BNG2_RUN_NETWORK_BIN}
             "-DEXPECTED_FILE=issue_160_output_step_interval.gdat"
             -P ${CMAKE_CURRENT_SOURCE_DIR}/test_bng2_output_contains.cmake
     )
@@ -455,6 +459,7 @@ if(BNG_PERL_EXECUTABLE)
             -DBNG2_PATH=${CMAKE_CURRENT_SOURCE_DIR}/../bng2/BNG2.pl
             -DMODEL_PATH=${CMAKE_CURRENT_SOURCE_DIR}/fixtures/issue_175_boolean_obs_and_scan.bngl
             -DOUTPUT_DIR=${CMAKE_CURRENT_BINARY_DIR}/issue_175
+            -DREQUIRE_RUN_NETWORK=${BNG2_RUN_NETWORK_BIN}
             "-DEXPECTED_FILE=issue_175_boolean_obs_and_scan_k_syn.scan"
             -P ${CMAKE_CURRENT_SOURCE_DIR}/test_bng2_output_contains.cmake
     )
