@@ -708,6 +708,39 @@ bool parse_tfun_from_net(const string& func_name, string& function_string,
     }
 }
 
+/**
+ * Set each listed tfun's value from the current value of its index variable:
+ * an observable, a parameter, an earlier function, or the time *t. The SSA and
+ * PSA refuse time-indexed tfuns (validate_tfuns_for_ssa) and pass t = NULL.
+ */
+static void refresh_tfuns(const vector<int>& tfun_indices, const double* t) {
+	for (unsigned int i = 0; i < tfun_indices.size(); i++) {
+		const int k = tfun_indices[i];
+		double index_val;
+		if (network.tfun_index_ptrs[k] != NULL) {
+			index_val = *network.tfun_index_ptrs[k];
+		}
+		else if (t != NULL) {
+			index_val = *t;
+		}
+		else {
+			cerr << "ERROR: time-indexed tfun evaluated without a time value\n";
+			exit(1);
+		}
+		*network.tfun_value_ptrs[k] = network.tfuns[k]->evaluate(index_val);
+	}
+}
+
+/**
+ * Evaluate function j after refreshing the tfuns it reads. Evaluate functions
+ * in index order: a function used as a tfun index always has a lower index
+ * than the function that reads the tfun, so its value is already current.
+ */
+static double eval_function(unsigned int j, const double* t) {
+	refresh_tfuns(network.func_tfuns[j], t);
+	return network.functions[j].Eval();
+}
+
 /** Ilya Korsunsky 6/2/10
  *
  * Reads functions block in order and for each function, creates a parser.
@@ -780,6 +813,7 @@ void read_functions_array(const char* netfile, Elt_array*& rates, map<string,dou
 			mu::Parser parser;
 			vector<int> observ_depend;
 			vector<int> param_depend;
+			vector<int> tfun_indices; // tfuns read by this function
 
 			// muParser custom functions
 			parser.DefineFun(_T("if"), If); // static If() in network.h
@@ -804,8 +838,12 @@ void read_functions_array(const char* netfile, Elt_array*& rates, map<string,dou
 				// Replace each tfun call with a bound value variable before the
 				// ordinary function parser sees the expression.  This preserves
 				// arithmetic wrapped around the call (and supports multiple calls).
+				const size_t first_tfun = network.tfuns.size();
 				while (parse_tfun_from_net(func_name, function_string,
 				                           param_map, observ_index_map)) {
+				}
+				for (size_t k = first_tfun; k < network.tfuns.size(); k++) {
+					tfun_indices.push_back((int)k);
 				}
 
 				// Check for function arguments -- exit if they exist
@@ -862,14 +900,33 @@ void read_functions_array(const char* netfile, Elt_array*& rates, map<string,dou
 							param_depend.push_back(param_index_map[variable_names[i]]);
 						}
 						else if (network.tfun_name_map.find(variable_names[i]) != network.tfun_name_map.end()) {
-							// Tfun values are refreshed independently before function
-							// evaluation; they are not ordinary rate parameters.
+							// A tfun value is not a rate parameter. The function depends on
+							// the tfun's index variable instead (added below).
 						}
 						else {
 							cout << "Ummm, variable '" << variable_names[i] << "' in function '" << func_name
 								 << "' is not a parameter or an observable. That's a problem. Exiting." << endl;
 							exit(1);
 						}
+					}
+				}
+
+				// A tfun's value changes when its index variable does, so the function
+				// depends on that variable: an observable, a parameter, an earlier
+				// function, or time.
+				for (unsigned int i = 0; i < tfun_indices.size(); i++) {
+					const int k = tfun_indices[i];
+					const string index_name = (network.tfun_index_ptrs[k] == NULL) ?
+							string("time") : network.tfun_index_names[k];
+					if (observ_index_map.find(index_name) != observ_index_map.end()) {
+						const int g = observ_index_map[index_name];
+						if (find(observ_depend.begin(), observ_depend.end(), g) == observ_depend.end())
+							observ_depend.push_back(g);
+					}
+					else if (param_index_map.find(index_name) != param_index_map.end()) {
+						const int p = param_index_map[index_name];
+						if (find(param_depend.begin(), param_depend.end(), p) == param_depend.end())
+							param_depend.push_back(p);
 					}
 				}
 
@@ -891,7 +948,9 @@ void read_functions_array(const char* netfile, Elt_array*& rates, map<string,dou
 //				double new_val = parser.Eval();
 			}
 
-			// Error check
+			// Error check (with this function's tfuns set from their index values,
+			// so the value stored below is correct, as for any other function)
+			refresh_tfuns(tfun_indices, t);
 			try
 			{
 				parser.Eval();
@@ -974,6 +1033,7 @@ void read_functions_array(const char* netfile, Elt_array*& rates, map<string,dou
 			// push variables indices into vectors
 			network.func_observ_depend.push_back(observ_depend);
 			network.func_param_depend.push_back(param_depend);
+			network.func_tfuns.push_back(tfun_indices);
 
 			//////////////////////////////////////////////////////////
 		}
@@ -3074,6 +3134,24 @@ for (int j=network.rates->n_elt-1;j >=0 ;j--){
 	return (error);
 }
 
+/**
+ * Recompute every observable from the current species populations, then every
+ * function (and the tfuns it reads) in index order. t is the current time, or
+ * NULL for the SSA and PSA (see refresh_tfuns).
+ */
+static void update_functions_network(const double* t) {
+	// update groups
+	for (Group* curr = network.spec_groups; curr != NULL; curr = curr->next) {
+		curr->total_val = 0;
+		for (int i = 0; i < curr->n_elt; i++)
+			curr->total_val += curr->elt_factor[i] * network.species->elt[curr->elt_index[i]-1]->val;
+	}
+	// update variable rate parameters
+	for (unsigned int j=0;j < network.var_parameters.size();j++) {
+		network.rates->elt[network.var_parameters[j]-1]->val = eval_function(j, t);
+	}
+}
+
 void derivs_network(double t, double* conc, double* derivs) {
 	int i;
 //	int ig;
@@ -3108,32 +3186,11 @@ void derivs_network(double t, double* conc, double* derivs) {
 			curr->total_val += curr->elt_factor[i] * conc[curr->elt_index[i]-1];
 	}
 
-	// Update tfun values if any exist
-	if (network.has_tfuns) {
-		// Now evaluate tfuns
-		for (size_t i = 0; i < network.tfuns.size(); i++) {
-			double index_val;
-
-			// Get index value
-			if (network.tfun_index_ptrs[i] == NULL) {
-				// Time index (pointer is NULL)
-				index_val = t;
-			}
-			else {
-				// Parameter or observable index (use stored pointer)
-				index_val = *(network.tfun_index_ptrs[i]);
-			}
-
-			// Evaluate tfun and update value pointer
-			double tfun_val = network.tfuns[i]->evaluate(index_val);
-			*(network.tfun_value_ptrs[i]) = tfun_val;
-		}
-	}
-
 	// Update reaction rates that depend on functions
-	// update variable rate parameters
+	// update variable rate parameters (in index order; eval_function also
+	// refreshes each function's tfuns)
 	for (unsigned int j=0;j < network.var_parameters.size();j++) {
-		network.rates->elt[network.var_parameters[j]-1]->val = network.functions[j].Eval();
+		network.rates->elt[network.var_parameters[j]-1]->val = eval_function(j, &t);
 	}
 
 	/* Compute derivatives of each species by looping over reactions. */
@@ -3831,16 +3888,7 @@ int propagate_cvode_network(double* t, double delta_t, double* n_steps, double* 
 
 	// Update functions, if any
 	if (network.has_functions){
-		// update groups
-		for (Group* curr = network.spec_groups; curr != NULL; curr = curr->next) {
-			curr->total_val = 0;
-			for (int i = 0; i < curr->n_elt; i++)
-				curr->total_val += curr->elt_factor[i] * network.species->elt[curr->elt_index[i]-1]->val;
-		}
-		// update variable rate parameters
-		for (unsigned int j=0;j < network.var_parameters.size();j++) {
-			network.rates->elt[network.var_parameters[j]-1]->val = network.functions[j].Eval();
-		}
+		update_functions_network(t);
 	}
 
 //  exit:
@@ -3911,16 +3959,7 @@ int propagate_euler_network(double* t, double delta_t, double* n_steps, double h
 
 	// Update functions, if any
 	if (network.has_functions){
-		// update groups
-		for (Group* curr = network.spec_groups; curr != NULL; curr = curr->next) {
-			curr->total_val = 0;
-			for (int i = 0; i < curr->n_elt; i++)
-				curr->total_val += curr->elt_factor[i] * network.species->elt[curr->elt_index[i]-1]->val;
-		}
-		// update variable rate parameters
-		for (unsigned int j=0;j < network.var_parameters.size();j++) {
-			network.rates->elt[network.var_parameters[j]-1]->val = network.functions[j].Eval();
-		}
+		update_functions_network(t);
 	}
 
 	FREE_VECTOR(y);
@@ -3982,16 +4021,7 @@ int propagate_rkcs_network(double* t, double delta_t, double* n_steps, double to
 
 	// Update functions, if any
 	if (network.has_functions){
-		// update groups
-		for (Group* curr = network.spec_groups; curr != NULL; curr = curr->next) {
-			curr->total_val = 0;
-			for (int i = 0; i < curr->n_elt; i++)
-				curr->total_val += curr->elt_factor[i] * network.species->elt[curr->elt_index[i]-1]->val;
-		}
-		// update variable rate parameters
-		for (unsigned int j=0;j < network.var_parameters.size();j++) {
-			network.rates->elt[network.var_parameters[j]-1]->val = network.functions[j].Eval();
-		}
+		update_functions_network(t);
 	}
 
 //	exit:
@@ -5228,6 +5258,12 @@ int init_gillespie_direct_network(int update_interval, int seed) {
 	}
 	set_conc_network(GSP.c);
 
+	/* Bring observables and functions (including tfuns) up to date with the
+	   rounded populations before computing propensities */
+	if (network.has_functions) {
+		update_functions_network(NULL);
+	}
+
 	/* initialize ever_populated array */
 	GSP.ever_populated = IALLOC_VECTOR(GSP.nc);
 	for (i = 0; i < GSP.nc; ++i) {
@@ -5270,6 +5306,9 @@ int init_adaptive_scaling_network(int update_interval, int seed, double poplevel
 	int i;
 	Rxn** rarray;
 
+	// Validate tfuns are compatible with SSA (PSA fires events like the SSA)
+	validate_tfuns_for_ssa();
+
 	// Initialize random number generator
 	if (seed >= 0) {
 		SEED_RANDOM(seed);
@@ -5295,6 +5334,12 @@ int init_adaptive_scaling_network(int update_interval, int seed, double poplevel
 		GSP.c[i] = rint(GSP.c[i]);
 	}
 	set_conc_network(GSP.c);
+
+	/* Bring observables and functions (including tfuns) up to date with the
+	   rounded populations before computing propensities */
+	if (network.has_functions) {
+		update_functions_network(NULL);
+	}
 
 	/* initialize ever_populated array */
 	GSP.ever_populated = IALLOC_VECTOR(GSP.nc);
@@ -6069,7 +6114,7 @@ void update_rxn_rates(int irxn) {
 		for (unsigned int i=0; i < GSP.rxn_update_func[irxn].size(); i++){
 //			cout << GSP.rxn_update_func[irxn][i]-1 << " ";
 			network.rates->elt[GSP.func_param_affect[GSP.rxn_update_func[irxn][i]-1]-1]->val =
-					network.functions[GSP.rxn_update_func[irxn][i]-1].Eval();
+					eval_function(GSP.rxn_update_func[irxn][i]-1, NULL);
 		}
 //		cout << endl;
 	}
@@ -6133,7 +6178,7 @@ void update_rxn_rates_psa(int irxn, double poplevel, bool pScaleChecker) {
 		for (unsigned int i=0; i < GSP.rxn_update_func[irxn].size(); i++){
 //			cout << GSP.rxn_update_func[irxn][i]-1 << " ";
 			network.rates->elt[GSP.func_param_affect[GSP.rxn_update_func[irxn][i]-1]-1]->val =
-					network.functions[GSP.rxn_update_func[irxn][i]-1].Eval();
+					eval_function(GSP.rxn_update_func[irxn][i]-1, NULL);
 		}
 //		cout << endl;
 	}

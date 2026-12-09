@@ -195,6 +195,7 @@ struct NETWORK{
 	vector<string>          tfun_index_names;        // index variable name for each tfun
 	vector<double*>         tfun_index_ptrs;         // Pointers to index values (time/param/observable)
 	vector<double*>         tfun_value_ptrs;         // Pointers to values that muParser sees
+	vector<vector<int> >    func_tfuns;              // tfuns read by each function (parallel to functions)
 	bool has_tfuns;                                  // true if any tfun functions exist
 	double* time_pointer;                            // pointer to time variable for updating during ODE integration
 };

@@ -1,0 +1,34 @@
+# Regression test for issue #366: table functions (tfun) in run_network's ODE
+# solver. derivs_network set every tfun before evaluating any function, so a
+# tfun indexed by a function read that function's value from the previous
+# call. Printed function values used tfun values left over from the last
+# derivative call, and every tfun printed as 0 at the start.
+#
+# c() = Atot and F() = tfun([0,1],[0,1], c) = c, so dA/dt = -F*A = -A^2 and
+# A(t) = 1/(1+t). G() = tfun(Atot) = 2*A and H() = tfun(time) = 1 + t are only
+# printed. The reference .gdat holds the exact values: Atot = c = F = 1/(1+t),
+# G = 2/(1+t), H = 1+t.
+begin model
+begin molecule types
+  A()
+end molecule types
+begin seed species
+  A() 1
+end seed species
+begin observables
+  Molecules Atot A()
+end observables
+begin functions
+  c() = Atot
+  F() = tfun([0,1],[0,1], c)
+  G() = tfun([0,1],[0,2], Atot)
+  H() = tfun([0,10],[1,11], time)
+end functions
+begin reaction rules
+  A() -> 0 F()
+end reaction rules
+end model
+begin actions
+generate_network({overwrite=>1})
+simulate({method=>"ode",t_end=>10,n_steps=>10,atol=>1e-10,rtol=>1e-10,print_functions=>1})
+end actions
