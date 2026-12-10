@@ -475,6 +475,18 @@ if(BNG_PERL_EXECUTABLE)
             "-DFORBIDDEN_MARKER=(1+1))*(1+1)"
             -P ${CMAKE_CURRENT_SOURCE_DIR}/test_bng2_net_contains.cmake
     )
+
+    add_test(
+        NAME bng2_issue_377_logical_and_value
+        COMMAND ${CMAKE_COMMAND}
+            -DBNG_PERL_EXECUTABLE=${BNG_PERL_EXECUTABLE}
+            -DBNG2_PATH=${CMAKE_CURRENT_SOURCE_DIR}/../bng2/BNG2.pl
+            -DMODEL_PATH=${CMAKE_CURRENT_SOURCE_DIR}/fixtures/issue_377_logical_and_value.bngl
+            -DOUTPUT_PATH=${CMAKE_CURRENT_BINARY_DIR}/issue_377/issue_377_logical_and_value.net
+            "-DEXPECTED_MARKERS=1 p_and   1  # Constant;2 p_and3  1  # Constant;3 p_zero  0  # Constant;4 p_or    1  # Constant"
+            "-DFORBIDDEN_MARKER=1 p_and   3"
+            -P ${CMAKE_CURRENT_SOURCE_DIR}/test_bng2_net_contains.cmake
+    )
 endif()
 
 add_executable(test_GraphTypeRegistry ast/test_GraphTypeRegistry.cpp)

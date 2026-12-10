@@ -1,0 +1,28 @@
+# Regression test for issue #377: logical && in BNG2.pl must evaluate to 1 (not
+# the last truthy operand) so evaluated .net and XML values match run_network.
+begin model
+begin parameters
+  p_and  2&&3
+  p_and3 2&&3&&4
+  p_zero 2&&0
+  p_or   0||4
+  k      0
+end parameters
+begin molecule types
+  A()
+end molecule types
+begin seed species
+  A() p_and
+end seed species
+begin observables
+  Molecules Atot A()
+end observables
+begin reaction rules
+  A() -> 0 k
+end reaction rules
+end model
+begin actions
+generate_network({overwrite=>1})
+writeNET({overwrite=>1,evaluate_expressions=>1})
+writeXML({overwrite=>1})
+end actions
