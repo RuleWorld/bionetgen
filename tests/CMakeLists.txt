@@ -463,6 +463,38 @@ if(BNG_PERL_EXECUTABLE)
             "-DEXPECTED_FILE=issue_175_boolean_obs_and_scan_k_syn.scan"
             -P ${CMAKE_CURRENT_SOURCE_DIR}/test_bng2_output_contains.cmake
     )
+
+    add_test(
+        NAME bng2_issue_376_local_func_arg_shadowing
+        COMMAND ${CMAKE_COMMAND}
+            -DBNG_PERL_EXECUTABLE=${BNG_PERL_EXECUTABLE}
+            -DBNG2_PATH=${CMAKE_CURRENT_SOURCE_DIR}/../bng2/BNG2.pl
+            -DMODEL_PATH=${CMAKE_CURRENT_SOURCE_DIR}/fixtures/issue_376_local_func_arg_shadowing.bngl
+            -DOUTPUT_PATH=${CMAKE_CURRENT_BINARY_DIR}/issue_376/issue_376_local_func_arg_shadowing.net
+            "-DEXPECTED_MARKERS=_R1_local1  (k*(1+1))*(1+0);_R2_local1  (k*(1+1))*(1+0);_R3_local1  k*(1+0);_R4_local1  (10*0)+1"
+            "-DFORBIDDEN_MARKER=(1+1))*(1+1)"
+            -P ${CMAKE_CURRENT_SOURCE_DIR}/test_bng2_net_contains.cmake
+    )
+
+    add_test(
+        NAME bng2_issue_377_logical_and_value
+        COMMAND ${CMAKE_COMMAND}
+            -DBNG_PERL_EXECUTABLE=${BNG_PERL_EXECUTABLE}
+            -DBNG2_PATH=${CMAKE_CURRENT_SOURCE_DIR}/../bng2/BNG2.pl
+            -DMODEL_PATH=${CMAKE_CURRENT_SOURCE_DIR}/fixtures/issue_377_logical_and_value.bngl
+            -DOUTPUT_PATH=${CMAKE_CURRENT_BINARY_DIR}/issue_377/issue_377_logical_and_value.net
+            "-DEXPECTED_MARKERS=1 p_and   1  # Constant;2 p_and3  1  # Constant;3 p_zero  0  # Constant;4 p_or    1  # Constant"
+            "-DFORBIDDEN_MARKER=1 p_and   3"
+            -P ${CMAKE_CURRENT_SOURCE_DIR}/test_bng2_net_contains.cmake
+    )
+
+    add_test(
+        NAME bng2_issue_378_nf_sample_times
+        COMMAND ${CMAKE_COMMAND}
+            -DBNG_PERL_EXECUTABLE=${BNG_PERL_EXECUTABLE}
+            -DBNG2_PERL2_DIR=${CMAKE_CURRENT_SOURCE_DIR}/../bng2/Perl2
+            -P ${CMAKE_CURRENT_SOURCE_DIR}/test_bng2_issue_378_nf_sample_times.cmake
+    )
 endif()
 
 add_executable(test_GraphTypeRegistry ast/test_GraphTypeRegistry.cpp)

@@ -52,11 +52,12 @@ sub evaluate
     # create local parameterList
     my $local_plist = $plist->getChildList();
     
-    # set local variables equal to the arguments
+    # set local variables equal to the arguments (shadowing any outer variable of the same name; issue #376)
     my $ii=1;  # first arg is function name
     while ( $ii < @$args )
-    {                
-        $local_plist->set( $fcn->Args->[$ii-1], $args->[$ii], 1, $args->[$ii]->Type );
+    {
+        if ( my $err = $local_plist->set( $fcn->Args->[$ii-1], $args->[$ii], 1, $args->[$ii]->Type, '', 0, 1 ) )
+        {   die "Function->evaluate: $err\n";   }
         ++$ii;
     }
        
@@ -83,11 +84,21 @@ sub evaluate_local
     
     # create local parameterList
     my $local_plist = $plist->getChildList();
-    # set local variables equal to the arguments
+    # set local variables equal to the arguments in caller scope, shadowing any outer name (issue #376)
     my $ii=1;  # first arg is function name
     while ( $ii < @$args )
     {
-        $local_plist->set( $fcn->Args->[$ii-1], $args->[$ii], 1 );
+        my $arg_expr = $args->[$ii];
+        if ( ref $arg_expr eq 'Expression' && $arg_expr->Type eq 'VAR' )
+        {
+            my ($p) = $plist->lookup( $arg_expr->Arglist->[0] );
+            if ( defined $p && defined $p->Expr )
+            {
+                $arg_expr = $p->Expr;
+            }
+        }
+        if ( my $set_err = $local_plist->set( $fcn->Args->[$ii-1], $arg_expr, 1, '', '', 0, 1 ) )
+        {   die "Function->evaluate_local: $set_err\n";   }
         ++$ii;
     }
     

@@ -1229,8 +1229,7 @@ sub evaluate
             if ($operator eq '&&') {
                 $val = 1;
                 foreach my $arg (@{$expr->Arglist}) {
-                    $val = $arg->evaluate($plist, $level+1);
-                    if (!$val) { $val = 0; last; }
+                    unless ($arg->evaluate($plist, $level+1)) { $val = 0; last; }
                 }
             } elsif ($operator eq '||') {
                 $val = 0;
