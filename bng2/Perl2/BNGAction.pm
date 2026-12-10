@@ -971,40 +971,13 @@ sub simulate_nf
     }
     elsif ( defined $params->{sample_times} )
     {
-        my @sample_times = sort { $a <=> $b } @{$params->{sample_times}};
+        my ( $resolved_t_end, $rel_times, $err ) = _prepare_nfsim_sample_times(
+            $params->{sample_times}, $t_start, $params->{t_end}
+        );
+        return $err if $err;
+        $t_end = $resolved_t_end;
 
-        if ( scalar(@sample_times) < 1 )
-        {
-            return "No simulation output requested: sample_times array is empty.";
-        }
-
-        if ( defined $params->{t_end} )
-        {
-            $t_end = $params->{t_end};
-            push @sample_times, $t_end;
-        }
-        else
-        {
-            $t_end = $sample_times[$#sample_times];
-        }
-
-        unless ( $t_end > $t_start )
-        {
-            return "t_end must be greater than t_start.";
-        }
-
-        if ( $sample_times[$#sample_times] < $t_start )
-        {
-            return "All sample_times occur before t_start.";
-        }
-
-        my @relative_sample_times = map { $_ - $t_start } grep { $_ >= $t_start } @sample_times;
-        if ( scalar(@relative_sample_times) < 1 )
-        {
-            return "No sample_times remain at or after t_start.";
-        }
-
-        my $otimes = join(',', @relative_sample_times);
+        my $otimes = join(',', @$rel_times);
         push @command, "-sim", ($t_end-$t_start), "-oTimes", $otimes;
     }
     else
@@ -1048,6 +1021,7 @@ sub simulate_nf
     close Reader;
     close Err;
     waitpid( $pid, 0 );
+    my $child_status = $?;
 
     # clear child pid
     $::CHILD_PID = undef;
@@ -1059,6 +1033,19 @@ sub simulate_nf
 	        	return sprintf("%s did not run successfully.", join(" ", @command));
 			}
 	    }
+    }
+
+    if ( $child_status != 0 ) {
+        my $exit_code = $child_status >> 8;
+        my $signal    = $child_status & 127;
+        my $msg = sprintf( "%s did not run successfully (exit status %d", join(" ", @command), $exit_code );
+        $msg .= sprintf( ", signal %d", $signal ) if $signal;
+        $msg .= ").";
+        if ( defined $last && $last =~ /\S/ ) {
+            chomp $last;
+            $msg .= " Last output: $last";
+        }
+        return $msg;
     }
 
     if ( $params->{get_final_state} )
@@ -1076,6 +1063,53 @@ sub simulate_nf
 
     $model->Time($t_end);
     return '';
+}
+
+
+# Normalize sample_times and optional t_end for NFsim's strictly increasing -oTimes (issue #378).
+sub _prepare_nfsim_sample_times
+{
+    my ( $sample_times_ref, $t_start, $t_end_opt ) = @_;
+    my @sorted = sort { $a <=> $b } @$sample_times_ref;
+
+    if ( scalar(@sorted) < 1 )
+    {
+        return ( undef, undef, "No simulation output requested: sample_times array is empty." );
+    }
+
+    my $t_end = defined($t_end_opt) ? $t_end_opt : $sorted[$#sorted];
+
+    unless ( $t_end > $t_start )
+    {
+        return ( undef, undef, "t_end must be greater than t_start." );
+    }
+
+    if ( $sorted[$#sorted] < $t_start )
+    {
+        return ( undef, undef, "All sample_times occur before t_start." );
+    }
+
+    my @filtered = ();
+    foreach my $t (@sorted)
+    {
+        next if ( $t < $t_start );
+        next if ( $t > $t_end );
+        next if ( @filtered && $t == $filtered[-1] );
+        push @filtered, $t;
+    }
+
+    if ( defined($t_end_opt) && ( !@filtered || $t_end > $filtered[-1] ) )
+    {
+        push @filtered, $t_end;
+    }
+
+    if ( scalar(@filtered) < 1 )
+    {
+        return ( undef, undef, "No sample_times remain at or after t_start." );
+    }
+
+    my @relative = map { $_ - $t_start } @filtered;
+    return ( $t_end, \@relative, '' );
 }
 
 

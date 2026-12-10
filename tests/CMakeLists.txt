@@ -487,6 +487,14 @@ if(BNG_PERL_EXECUTABLE)
             "-DFORBIDDEN_MARKER=1 p_and   3"
             -P ${CMAKE_CURRENT_SOURCE_DIR}/test_bng2_net_contains.cmake
     )
+
+    add_test(
+        NAME bng2_issue_378_nf_sample_times
+        COMMAND ${CMAKE_COMMAND}
+            -DBNG_PERL_EXECUTABLE=${BNG_PERL_EXECUTABLE}
+            -DBNG2_PERL2_DIR=${CMAKE_CURRENT_SOURCE_DIR}/../bng2/Perl2
+            -P ${CMAKE_CURRENT_SOURCE_DIR}/test_bng2_issue_378_nf_sample_times.cmake
+    )
 endif()
 
 add_executable(test_GraphTypeRegistry ast/test_GraphTypeRegistry.cpp)
