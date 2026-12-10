@@ -1,0 +1,48 @@
+# Regression test for issue #376: a local function's formal argument sharing a
+# name with a rule tag or outer function argument must bind the passed argument
+# rather than reading the outer variable.
+begin model
+begin parameters
+  k 1
+end parameters
+begin molecule types
+  A1(b)
+  B1(a)
+  A2(b)
+  B2(a)
+  A3(b)
+  B3(a)
+  A4(b)
+  B4(a)
+end molecule types
+begin seed species
+  A1(b) 1
+  B1(a) 1
+  A2(b) 1
+  B2(a) 1
+  A3(b) 1
+  B3(a) 1
+  A4(b) 1
+  B4(a) 1
+end seed species
+begin observables
+  Molecules SA1 A1()
+  Molecules SA2 A2()
+  Molecules SA3 A3()
+  Molecules SA4 A4()
+end observables
+begin functions
+  f(x) = 1+SA1(x)
+  g(z) = 1+SA2(z)
+  inner(p) = 1+SA3(p)
+  outer(p,q) = k*inner(q)
+  swapped(x,y) = 10*SA4(x)+SA4(y)
+end functions
+begin reaction rules
+  R1: A1%x(b) + B1%y(a) -> A1%x(b!1).B1%y(a!1)  k*f(x)*f(y)
+  R2: A2%x(b) + B2%y(a) -> A2%x(b!1).B2%y(a!1)  k*g(x)*g(y)
+  R3: A3%x(b) + B3%y(a) -> A3%x(b!1).B3%y(a!1)  outer(x,y)
+  R4: A4%x(b) + B4%y(a) -> A4%x(b!1).B4%y(a!1)  swapped(y,x)
+end reaction rules
+end model
+generate_network({overwrite=>1})
