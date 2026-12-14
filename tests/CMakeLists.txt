@@ -514,6 +514,17 @@ if(BNG_PERL_EXECUTABLE)
             -DBNG2_PERL2_DIR=${CMAKE_CURRENT_SOURCE_DIR}/../bng2/Perl2
             -P ${CMAKE_CURRENT_SOURCE_DIR}/test_bng2_issue_380_param_missing_value.cmake
     )
+
+    add_test(
+        NAME bng2_issue_349_reverse_rule_direction_xml
+        COMMAND ${CMAKE_COMMAND}
+            -DBNG_PERL_EXECUTABLE=${BNG_PERL_EXECUTABLE}
+            -DBNG2_PATH=${CMAKE_CURRENT_SOURCE_DIR}/../bng2/BNG2.pl
+            -DREVERSIBLE_MODEL_PATH=${CMAKE_CURRENT_SOURCE_DIR}/fixtures/issue_349_reversible_arrhenius.bngl
+            -DPAIR_MODEL_PATH=${CMAKE_CURRENT_SOURCE_DIR}/fixtures/issue_349_pair_arrhenius.bngl
+            -DOUTPUT_DIR=${CMAKE_CURRENT_BINARY_DIR}/issue_349
+            -P ${CMAKE_CURRENT_SOURCE_DIR}/test_bng2_issue_349_reverse_rule_direction_xml.cmake
+    )
 endif()
 
 add_executable(test_GraphTypeRegistry ast/test_GraphTypeRegistry.cpp)

@@ -1,0 +1,28 @@
+# Regression test for issue #349: reversible rule with Arrhenius rate law
+# must emit direction="-1" on its reverse half in writeXML.
+begin model
+begin parameters
+  phi 0.35
+  Ea0 1
+  G -2
+end parameters
+begin molecule types
+  A(b)
+  B(a)
+end molecule types
+begin seed species
+  A(b) 100
+  B(a) 100
+end seed species
+begin energy patterns
+  A(b!1).B(a!1) G
+end energy patterns
+begin observables
+  Molecules AB A(b!1).B(a!1)
+end observables
+begin reaction rules
+  R: A(b) + B(a) <-> A(b!1).B(a!1) Arrhenius(phi,Ea0)
+end reaction rules
+end model
+
+writeXML({overwrite=>1})
