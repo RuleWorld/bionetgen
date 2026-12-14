@@ -311,6 +311,7 @@ sub toXML{
   my $comp=shift;
   my $indent=shift;
   my $plist = (@_) ? shift : undef;
+  my $include_size_provenance = (@_) ? shift : 0;
 
   my $string=$indent."<compartment";
 
@@ -325,7 +326,7 @@ sub toXML{
   unless ( BNGUtils::isReal($size) )
   {   $size = $size_expr->evaluate($plist);   } # evaluate to a number
   $string.= " size=\"".$size."\"";
-  if ( defined $plist )
+  if ( $include_size_provenance && defined $plist )
   {
     if ( $size_expr->Type eq 'VAR' )
     {

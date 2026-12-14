@@ -220,7 +220,7 @@ sub toXML
     my $string = $indent."<ListOfCompartments>\n";
   
     foreach my $comp (@{$clist->Array}){
-        $string .= $comp->toXML("  ".$indent, $plist);
+        $string .= $comp->toXML("  ".$indent, $plist, 1);
     }
 
     $string .= $indent."</ListOfCompartments>\n";
