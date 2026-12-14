@@ -249,7 +249,7 @@ sub readString
     # Convert non assignment format to assignment
     unless ( $$sptr =~ /^\w+\s*=/ )
     {
-        unless ( $$sptr =~ s/^(\w+)\s*(.+)/$1=$2/ )
+        unless ( $$sptr =~ s/^(\w+)\s+(\S.*)/$1=$2/ )
         {
             return "Invalid parameter declaration $$sptr: format is [index] name[=]Expression";
         }
