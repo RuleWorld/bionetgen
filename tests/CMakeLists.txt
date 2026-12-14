@@ -495,6 +495,25 @@ if(BNG_PERL_EXECUTABLE)
             -DBNG2_PERL2_DIR=${CMAKE_CURRENT_SOURCE_DIR}/../bng2/Perl2
             -P ${CMAKE_CURRENT_SOURCE_DIR}/test_bng2_issue_378_nf_sample_times.cmake
     )
+
+    add_test(
+        NAME bng2_issue_380_param_missing_value_cli
+        COMMAND ${CMAKE_COMMAND}
+            -DBNG_PERL_EXECUTABLE=${BNG_PERL_EXECUTABLE}
+            -DBNG2_PATH=${CMAKE_CURRENT_SOURCE_DIR}/../bng2/BNG2.pl
+            -DMODEL_PATH=${CMAKE_CURRENT_SOURCE_DIR}/fixtures/issue_380_param_missing_value.bngl
+            -DOUTPUT_DIR=${CMAKE_CURRENT_BINARY_DIR}/issue_380
+            "-DEXPECTED_ERROR=Invalid parameter declaration kon12"
+            -P ${CMAKE_CURRENT_SOURCE_DIR}/test_bng2_expected_error.cmake
+    )
+
+    add_test(
+        NAME bng2_issue_380_param_missing_value_unit
+        COMMAND ${CMAKE_COMMAND}
+            -DBNG_PERL_EXECUTABLE=${BNG_PERL_EXECUTABLE}
+            -DBNG2_PERL2_DIR=${CMAKE_CURRENT_SOURCE_DIR}/../bng2/Perl2
+            -P ${CMAKE_CURRENT_SOURCE_DIR}/test_bng2_issue_380_param_missing_value.cmake
+    )
 endif()
 
 add_executable(test_GraphTypeRegistry ast/test_GraphTypeRegistry.cpp)
