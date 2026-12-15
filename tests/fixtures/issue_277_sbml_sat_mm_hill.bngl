@@ -1,0 +1,36 @@
+# Regression test for issue #277: writeSBML() with Sat, MM, and Hill rate laws.
+# Intentionally declare helper/enzyme species BEFORE substrate species so the
+# substrate has a higher species index (S2 > S1), exercising reactant ordering
+# preservation in BNGOutput::writeSBML() and MathML export in RateLaw::toMathMLString().
+begin model
+begin parameters
+    k_sat   1.5
+    K_sat   10.0
+    kcat    2.0
+    Km      0.5
+    Vmax    3.0
+    Kh      4.0
+    nh      2
+end parameters
+
+begin molecule types
+    Enz()
+    Sub()
+    Prod()
+end molecule types
+
+begin seed species
+    Enz()   5
+    Sub()   20
+    Prod()  0
+end seed species
+
+begin reaction rules
+    R_sat:  Sub() + Enz() -> Enz() + Prod()   Sat(k_sat, K_sat)
+    R_mm:   Sub() + Enz() -> Enz() + Prod()   MM(kcat, Km)
+    R_hill: Sub() + Enz() -> Enz() + Prod()   Hill(Vmax, Kh, nh)
+end reaction rules
+end model
+
+generate_network({overwrite=>1})
+writeSBML({})

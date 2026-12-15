@@ -1461,7 +1461,128 @@ sub toMathMLString
     }
     elsif ( $type eq 'MM' )
     {
-        return '', "Michaelis-Menton type reactions are not curently handled.";
+        # Total-QSSA Michaelis-Menten rate law matching Network3 (network.cpp):
+        #   St = S_{r0}, Et = sum(S_{r1} .. S_{r_{n-1}})
+        #   S  = 0.5 * (b + sqrt(b^2 + 4*St*Km)),  b = St - Km - Et
+        #   rate = statFactor * kcat * Et * S / (Km + S)
+        # Written in the algebraically equivalent, cancellation-free form:
+        #   rate = statFactor * 2 * kcat * St * Et / ((St + Km + Et) + sqrt((St - (Km + Et))^2 + 4*St*Km))
+        if ( @k != 2 || @$rindices < 2 )
+        {
+            return '', "Michaelis-Menten ratelaw requires 2 constants and at least 2 reactants in toMathMLString()";
+        }
+        my $kcat = $k[0];
+        my $km   = $k[1];
+        my $st   = sprintf("S%d", $rindices->[0]);
+        my $emit_et = sub {
+            my $ind = shift;
+            if ( @$rindices == 2 )
+            {
+                return sprintf("%s<ci> S%d </ci>\n", $ind, $rindices->[1]);
+            }
+            my $out = "${ind}<apply>\n${ind}  <plus/>\n";
+            foreach my $i ( @{$rindices}[1..$#$rindices] )
+            {
+                $out .= sprintf("%s  <ci> S%d </ci>\n", $ind, $i);
+            }
+            $out .= "${ind}</apply>\n";
+            return $out;
+        };
+
+        $string .= "  <apply>\n";
+        $string .= "    <divide/>\n";
+        $string .= "    <apply>\n";
+        $string .= "      <times/>\n";
+        if ( $statFactor != 1 )
+        {
+            $string .= "      <cn> $statFactor </cn>\n";
+        }
+        $string .= "      <cn> 2 </cn>\n";
+        $string .= "      <ci> $kcat </ci>\n";
+        $string .= "      <ci> $st </ci>\n";
+        $string .= $emit_et->("      ");
+        $string .= "    </apply>\n";
+        $string .= "    <apply>\n";
+        $string .= "      <plus/>\n";
+        $string .= "      <apply>\n";
+        $string .= "        <plus/>\n";
+        $string .= "        <ci> $st </ci>\n";
+        $string .= "        <ci> $km </ci>\n";
+        $string .= $emit_et->("        ");
+        $string .= "      </apply>\n";
+        $string .= "      <apply>\n";
+        $string .= "        <root/>\n";
+        $string .= "        <degree>\n";
+        $string .= "          <cn type=\"integer\"> 2 </cn>\n";
+        $string .= "        </degree>\n";
+        $string .= "        <apply>\n";
+        $string .= "          <plus/>\n";
+        $string .= "          <apply>\n";
+        $string .= "            <power/>\n";
+        $string .= "            <apply>\n";
+        $string .= "              <minus/>\n";
+        $string .= "              <ci> $st </ci>\n";
+        $string .= "              <apply>\n";
+        $string .= "                <plus/>\n";
+        $string .= "                <ci> $km </ci>\n";
+        $string .= $emit_et->("                ");
+        $string .= "              </apply>\n";
+        $string .= "            </apply>\n";
+        $string .= "            <cn type=\"integer\"> 2 </cn>\n";
+        $string .= "          </apply>\n";
+        $string .= "          <apply>\n";
+        $string .= "            <times/>\n";
+        $string .= "            <cn> 4 </cn>\n";
+        $string .= "            <ci> $st </ci>\n";
+        $string .= "            <ci> $km </ci>\n";
+        $string .= "          </apply>\n";
+        $string .= "        </apply>\n";
+        $string .= "      </apply>\n";
+        $string .= "    </apply>\n";
+        $string .= "  </apply>\n";
+    }
+    elsif ( $type eq 'Hill' )
+    {
+        # Hill rate law matching Network3 (network.cpp):
+        #   rate = statFactor * k[0] * (S_{r0}^k[2] / (k[1]^k[2] + S_{r0}^k[2])) * S_{r1} * ... * S_{r_{n-1}}
+        if ( @k != 3 || @$rindices < 1 )
+        {
+            return '', "Hill ratelaw requires 3 constants and at least 1 reactant in toMathMLString()";
+        }
+        my $s0 = sprintf("S%d", $rindices->[0]);
+        $string .= "  <apply>\n";
+        $string .= "    <divide/>\n";
+        $string .= "    <apply>\n";
+        $string .= "      <times/>\n";
+        if ( $statFactor != 1 )
+        {
+            $string .= "      <cn> $statFactor </cn>\n";
+        }
+        $string .= sprintf "      <ci> %s </ci>\n", $k[0];
+        $string .= "      <apply>\n";
+        $string .= "        <power/>\n";
+        $string .= "        <ci> $s0 </ci>\n";
+        $string .= sprintf "        <ci> %s </ci>\n", $k[2];
+        $string .= "      </apply>\n";
+        foreach my $i ( @{$rindices}[1..$#$rindices] )
+        {
+            $string .= sprintf "      <ci> S%d </ci>\n", $i;
+        }
+        $string .= "    </apply>\n";
+        $string .= "    <apply>\n";
+        $string .= "      <plus/>\n";
+        $string .= "      <apply>\n";
+        $string .= "        <power/>\n";
+        $string .= sprintf "        <ci> %s </ci>\n", $k[1];
+        $string .= sprintf "        <ci> %s </ci>\n", $k[2];
+        $string .= "      </apply>\n";
+        $string .= "      <apply>\n";
+        $string .= "        <power/>\n";
+        $string .= "        <ci> $s0 </ci>\n";
+        $string .= sprintf "        <ci> %s </ci>\n", $k[2];
+        $string .= "      </apply>\n";
+        $string .= "    </apply>\n";
+        $string .= "  </apply>\n";
     }
     else
     {
