@@ -1,0 +1,34 @@
+# Regression test for issue #347: writeXML must preserve compartment size
+# parameter/expression provenance alongside the numeric size attribute.
+begin model
+begin parameters
+  Vc 2
+  Vdouble 2*Vc
+  Am 3
+  kp 1000
+  kdeg 0.7
+end parameters
+begin compartments
+  c_param 3 Vc
+  pm 2 Am c_param
+  c_cexpr 3 Vdouble
+  c_expr 3 2*Vc
+  c_num 3 5
+  c_const 3 2*3
+end compartments
+begin molecule types
+  A()
+end molecule types
+begin seed species
+  A()@c_param 5000
+end seed species
+begin observables
+  Molecules Atot A()
+end observables
+begin reaction rules
+  A()@c_param -> 0 kdeg
+  0 -> A()@c_param kp
+end reaction rules
+end model
+
+writeXML({overwrite=>1})
