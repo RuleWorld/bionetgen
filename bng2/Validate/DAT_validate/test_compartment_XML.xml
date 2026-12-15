@@ -15,7 +15,7 @@
       </MoleculeType>
     </ListOfMoleculeTypes>
     <ListOfCompartments>
-      <compartment id="C" spatialDimensions="3" size="1"/>
+      <compartment id="C" spatialDimensions="3" size="1" sizeParameter="VOL"/>
     </ListOfCompartments>
     <ListOfSpecies>
       <Species id="S1"  concentration="100" name="@C::A(a)" compartment="C">

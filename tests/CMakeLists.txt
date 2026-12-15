@@ -516,6 +516,16 @@ if(BNG_PERL_EXECUTABLE)
     )
 
     add_test(
+        NAME bng2_issue_347_compartment_size_xml
+        COMMAND ${CMAKE_COMMAND}
+            -DBNG_PERL_EXECUTABLE=${BNG_PERL_EXECUTABLE}
+            -DBNG2_PATH=${CMAKE_CURRENT_SOURCE_DIR}/../bng2/BNG2.pl
+            -DMODEL_PATH=${CMAKE_CURRENT_SOURCE_DIR}/fixtures/issue_347_compartment_size_xml.bngl
+            -DOUTPUT_DIR=${CMAKE_CURRENT_BINARY_DIR}/issue_347
+            -P ${CMAKE_CURRENT_SOURCE_DIR}/test_bng2_issue_347_compartment_size_xml.cmake
+    )
+
+    add_test(
         NAME bng2_issue_349_reverse_rule_direction_xml
         COMMAND ${CMAKE_COMMAND}
             -DBNG_PERL_EXECUTABLE=${BNG_PERL_EXECUTABLE}

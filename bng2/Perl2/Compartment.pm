@@ -311,6 +311,7 @@ sub toXML{
   my $comp=shift;
   my $indent=shift;
   my $plist = (@_) ? shift : undef;
+  my $include_size_provenance = (@_) ? shift : 0;
 
   my $string=$indent."<compartment";
 
@@ -320,11 +321,35 @@ sub toXML{
   # spatialDimensions
   $string.= " spatialDimensions=\"".$comp->SpatialDimensions."\"";
   # size
-  my $size = $comp->Size->toString();
+  my $size_expr = $comp->Size;
+  my $size = $size_expr->toString();
   unless ( BNGUtils::isReal($size) )
-  {   $size = $comp->Size->evaluate($plist);   } # evaluate to a number
-#  $string.= " size=\"".$comp->Size->toString()."\"";
+  {   $size = $size_expr->evaluate($plist);   } # evaluate to a number
   $string.= " size=\"".$size."\"";
+  if ( $include_size_provenance && defined $plist )
+  {
+    if ( $size_expr->Type eq 'VAR' )
+    {
+      my $var_name = $size_expr->Arglist->[0];
+      my ($param, $err) = $plist->lookup($var_name);
+      if ( defined $param && defined $param->Type && $param->Type =~ /^Constant/ )
+      {
+        $string .= " sizeParameter=\"".$var_name."\"";
+      }
+      else
+      {
+        $string .= " sizeExpression=\"".$size_expr->toXML($plist)."\"";
+      }
+    }
+    elsif ( $size_expr->Type ne 'NUM' )
+    {
+      my $vars = $size_expr->getVariables($plist);
+      if ( %$vars )
+      {
+        $string .= " sizeExpression=\"".$size_expr->toXML($plist)."\"";
+      }
+    }
+  }
   # outside
   if ($comp->Outside){
     $string.= " outside=\"".$comp->Outside->Name."\"";
