@@ -3,6 +3,9 @@
 
 # BioNetGen
 
+> [!NOTE]
+> **Maintenance mode (bug fixes only):** Active feature development has moved to [BioNetGen 3 (`RuleWorld/BNG3`)](https://github.com/RuleWorld/BNG3). This repository accepts **bug reports and bug-fix pull requests only**; please submit feature requests and new development proposals in [RuleWorld/BNG3](https://github.com/RuleWorld/BNG3/issues).
+
 ## Overview
 
 BioNetGen is software for the specification and simulation of rule-based models
