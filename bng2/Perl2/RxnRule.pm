@@ -211,6 +211,12 @@ sub newRxnRule
         {  
                 BNGUtils::line_error("Reaction rule label '$name' begins with a number.", $linenum);
         }
+
+        # Warn about reserved '_reverse_' prefix used for reverse halves of reversible rules
+        if ( $1 =~ /^_reverse_/ )
+        {
+                BNGUtils::line_warning("Reaction rule label '$name' begins with reserved prefix '_reverse_'.", $linenum);
+        }
     }
     elsif ( $string =~ /^0\s*(\+|->|<->)/ )
     {   # We found a numerical token that appears to be a species pattern (perhaps the null pattern?).
@@ -1756,6 +1762,11 @@ sub toXML
 	# priority
 	if ( $rr->Priority != 0 ) {
 		$string .= " priority=\"" . $rr->Priority . "\"";
+	}
+
+	# direction (mark reverse half of a reversible rule)
+	if ( defined $rr->Direction && $rr->Direction < 0 ) {
+		$string .= " direction=\"" . $rr->Direction . "\"";
 	}
 
 	# multstale

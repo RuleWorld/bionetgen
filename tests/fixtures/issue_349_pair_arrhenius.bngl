@@ -1,0 +1,29 @@
+# Regression test for issue #349: unidirectional rule explicitly labelled
+# _reverse_R must NOT emit direction="-1" and should warn about the reserved prefix.
+begin model
+begin parameters
+  phi 0.35
+  Ea0 1
+  G -2
+end parameters
+begin molecule types
+  A(b)
+  B(a)
+end molecule types
+begin seed species
+  A(b) 100
+  B(a) 100
+end seed species
+begin energy patterns
+  A(b!1).B(a!1) G
+end energy patterns
+begin observables
+  Molecules AB A(b!1).B(a!1)
+end observables
+begin reaction rules
+  R: A(b) + B(a) -> A(b!1).B(a!1) Arrhenius(phi,Ea0)
+  _reverse_R: A(b!1).B(a!1) -> A(b) + B(a) Arrhenius(phi,Ea0)
+end reaction rules
+end model
+
+writeXML({overwrite=>1})
