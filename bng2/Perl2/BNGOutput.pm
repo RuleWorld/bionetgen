@@ -1194,13 +1194,13 @@ sub writeSBML
 		++$index;
 		printf $SBML "      <reaction id=\"R%d\" reversible=\"false\">\n", $index;
 
-		#Get indices of reactants
-		my @rindices = ();
+		#Get indices of reactants (keep rule/network order for positional rate laws)
+		my @rindices_raw = ();
 		foreach my $spec ( @{$rxn->Reactants} )
         {
-			push @rindices, $spec->Index;
+			push @rindices_raw, $spec->Index;
 		}
-		@rindices = sort { $a <=> $b } @rindices;
+		my @rindices = sort { $a <=> $b } @rindices_raw;
 
 		#Get indices of products
 		my @pindices = ();
@@ -1255,7 +1255,11 @@ sub writeSBML
     # kinetic laws. Without this correction, the dynamics of BNG and 
     # SBML tools (e.g. COPASI, libroadrunner) does not match. 
 		my $sf = ($rxn->RxnRule && $rxn->RxnRule->TotalRate) ? 1 : $rxn->StatFactor;
-		( $rstring, $err ) = $rxn->RateLaw->toMathMLString( \@rindices, \@pindices, $sf, $comp_name );
+		my $rl_type = $rxn->RateLaw->Type;
+		my $rindices_for_mathml = ( $rl_type eq 'Sat' || $rl_type eq 'MM' || $rl_type eq 'Hill' )
+			? \@rindices_raw
+			: \@rindices;
+		( $rstring, $err ) = $rxn->RateLaw->toMathMLString( $rindices_for_mathml, \@pindices, $sf, $comp_name );
 		if ($err) { return $err; }
 
 		foreach my $line ( split "\n", $rstring )

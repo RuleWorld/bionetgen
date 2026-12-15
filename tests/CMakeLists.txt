@@ -535,6 +535,16 @@ if(BNG_PERL_EXECUTABLE)
             -DOUTPUT_DIR=${CMAKE_CURRENT_BINARY_DIR}/issue_349
             -P ${CMAKE_CURRENT_SOURCE_DIR}/test_bng2_issue_349_reverse_rule_direction_xml.cmake
     )
+
+    add_test(
+        NAME bng2_issue_277_sbml_sat_mm_hill
+        COMMAND ${CMAKE_COMMAND}
+            -DBNG_PERL_EXECUTABLE=${BNG_PERL_EXECUTABLE}
+            -DBNG2_PATH=${CMAKE_CURRENT_SOURCE_DIR}/../bng2/BNG2.pl
+            -DMODEL_PATH=${CMAKE_CURRENT_SOURCE_DIR}/fixtures/issue_277_sbml_sat_mm_hill.bngl
+            -DOUTPUT_DIR=${CMAKE_CURRENT_BINARY_DIR}/issue_277
+            -P ${CMAKE_CURRENT_SOURCE_DIR}/test_bng2_issue_277_sbml_sat_mm_hill.cmake
+    )
 endif()
 
 add_executable(test_GraphTypeRegistry ast/test_GraphTypeRegistry.cpp)
