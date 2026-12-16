@@ -1,6 +1,29 @@
 CHANGES to BioNetGen
-updated 25 November 2026
+updated 16 December 2026
 https://github.com/RuleWorld/bionetgen/
+
+== BioNetGen-2.9.6==
+'''''2026 December'''''
+
+== Bug fixes (Network3 / run_network) ==
+* Fix Hill and Michaelis-Menten reactant/product count validation so valid rules with any number of products (such as `S() + E() -> S() + E() + P()  Hill(kcat,Km,Hc)`) or single-reactant Hill rules are accepted (#386).
+* Refresh `tfun` values wherever `run_network` evaluates functions (including SSA and PSA) and emit `tfun` index functions before functions that read them (#366, #372).
+* Use a portable RNG for `run_network` SSA random numbers across platforms (#367, #371).
+* Preserve `network.time_pointer` across `init_network()` (#373), guard `NULL` from `get_line(stdin)` on edgepop EOF in SSA and PSA (#361), and bubble the chosen fast reaction forward in `select_next_rxn()` (#265, #374).
+
+== Bug fixes (Perl2 / BNG2.pl) ==
+* Preserve reactant order and support `Sat`, `MM`, and `Hill` rate laws in `writeSBML` (#277, #384).
+* Emit `sizeParameter`/`sizeExpression` on compartments in `writeXML` (#347, #382) and mark the reverse half of reversible rules with `direction="-1"` in `writeXML` (#349, #383).
+* Normalize `sample_times` with `t_end` and check NFsim exit status in `simulate_nf` (#378), evaluate logical `&&` to `1` instead of the last truthy operand (#377), and bind local function arguments in child scope without parent collision (#376, #379).
+* Require whitespace before parameter value in non-assignment form (#380, #381).
+* Anchor `=` removal in `Function::readString` (#365), reject product state wildcard `~?` without matching reactant `~?` (#368), and reject unmapped components on mapped product molecules (#369, #370).
+* Reclassify forward-referenced parameters in `ParamList::check()` (#344), reject labeled bond followed by wildcard on same component (#260), verify product automorphisms directly in O(|V|+|E|) time (#214), preserve inline parameter comments from BNGL to NET (#216), warn on incompatible multi-reactant rule compartments (#232), and autoflush OTF pipe Writer (#292, #375).
+
+== NFsim ==
+* Bundles [NFsim 2.0.2](https://github.com/RuleWorld/nfsim/releases/tag/v2.0.2), fixing all open NFsim issues through #202 (including dynamic compartment sizes #105, RuleMonkey 3.x mode #116, local-function catalyst counting #156, and compartmental `simulate_nf` -> `simulate_ode` continuation #159).
+
+== Known issues ==
+* On macOS, binaries extracted from a downloaded archive keep the quarantine flag, and macOS may stop NFsim or run_network. Run `xattr -dr com.apple.quarantine BioNetGen-2.9.6` once after unpacking.
 
 == BioNetGen-2.9.5==
 '''''2026 November'''''
