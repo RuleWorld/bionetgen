@@ -2209,12 +2209,12 @@ Rxn_array* read_Rxn_array(FILE* datfile, int* line_number, int* n_read, Elt_arra
 				perr = (n_rateLaw_tokens == 0) || ((n_rateLaw_tokens > (n_reactants + 1)) && !rperr);
 				break;
 			case HILL:
-				perr = (n_rateLaw_tokens == 0) || (n_rateLaw_tokens != 3);
-				rperr = (n_reactants != 2) || (n_products != 2);
+				perr = (n_rateLaw_tokens != 3);
+				rperr = (n_reactants < 1);
 				break;
 			case MICHAELIS_MENTEN:
 				perr = (n_rateLaw_tokens != 2);
-				rperr = (n_reactants != 2) || (n_products != 2);
+				rperr = (n_reactants < 2);
 				break;
 			}
 			if (perr) {
