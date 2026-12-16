@@ -10,6 +10,18 @@ nav_order: 3
 
 A closer look at the 10 most recent publications from [Published BioNetGen Models](applications), with a link to the model code in [RuleHub](https://github.com/RuleWorld/RuleHub) where one has been curated. *Auto-generated — do not edit by hand.*
 
+## Mathematical modeling of processive Ras activation by SOS reveals a general mechanism for digital signaling.
+
+*Yonosh KA, Faeder JR. — NPJ Syst. Biol. Appl., 2026. [Read the paper](https://doi.org/10.1038/s41540-026-00840-x).*
+
+*Not yet archived in RuleHub. [Help add it](https://github.com/RuleWorld/RuleHub/blob/main/AddingModels.md).*
+
+## Using PyBioNetFit to leverage qualitative and quantitative data in biological model parameterization and uncertainty quantification.
+
+*Miller EF et al. — Front. Immunol., 2026. [Read the paper](https://doi.org/10.3389/fimmu.2026.1663008).*
+
+*Not yet archived in RuleHub. [Help add it](https://github.com/RuleWorld/RuleHub/blob/main/AddingModels.md).*
+
 ## A cellular Digital Twin framework for predictive and mechanistic modeling of drug responses in precision medicine.
 
 *Danishuddin et al. — Biotechnol. Adv., 2026. [Read the paper](https://doi.org/10.1016/j.biotechadv.2026.109040).*
@@ -55,17 +67,5 @@ A closer look at the 10 most recent publications from [Published BioNetGen Model
 ## A detailed kinetic model of Eastern equine encephalitis virus replication in a susceptible host cell.
 
 *Larkin CI et al. — PLOS Comput. Biol., 2025. [Read the paper](https://doi.org/10.1371/journal.pcbi.1013082).*
-
-*Not yet archived in RuleHub. [Help add it](https://github.com/RuleWorld/RuleHub/blob/main/AddingModels.md).*
-
-## Promoting vascular stability through Src inhibition and Tie2 activation: A model-based analysis.
-
-*Zhang Y et al. — iScience, 2025. [Read the paper](https://doi.org/10.1016/j.isci.2025.112625).*
-
-*Not yet archived in RuleHub. [Help add it](https://github.com/RuleWorld/RuleHub/blob/main/AddingModels.md).*
-
-## A spatial model of autophosphorylation of CaMKII predicts that the lifetime of phospho-CaMKII after induction of synaptic plasticity is greatly prolonged by CaM-trapping.
-
-*Bartol TM et al. — Front. Synaptic Neurosci., 2025. [Read the paper](https://doi.org/10.3389/fnsyn.2025.1547948).*
 
 *Not yet archived in RuleHub. [Help add it](https://github.com/RuleWorld/RuleHub/blob/main/AddingModels.md).*
