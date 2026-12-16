@@ -2,6 +2,21 @@
 # Recent Models page (recent-models.md). Maintained by scripts/citation_watch.py
 # (new entries) plus manual curation (system/rulehub fields).
 - year: 2026
+  authors: Yonosh KA, Faeder JR.
+  title: Mathematical modeling of processive Ras activation by SOS reveals a general mechanism
+    for digital signaling.
+  journal: NPJ Syst. Biol. Appl.
+  doi: 10.1038/s41540-026-00840-x
+  system: Ras/SOS signaling
+- year: 2026
+  authors: Miller EF et al.
+  title: Using PyBioNetFit to leverage qualitative and quantitative data in biological model
+    parameterization and uncertainty quantification.
+  journal: Front. Immunol.
+  doi: 10.3389/fimmu.2026.1663008
+  system: MEK/ERK signaling
+  pmid: '42136668'
+- year: 2026
   authors: Danishuddin et al.
   title: A cellular Digital Twin framework for predictive and mechanistic modeling of drug responses
     in precision medicine.

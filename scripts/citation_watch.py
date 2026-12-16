@@ -12,7 +12,10 @@ Usage:
 import argparse
 import difflib
 import json
+import os
 import re
+import time
+import urllib.parse
 import urllib.request
 from pathlib import Path
 
@@ -29,15 +32,17 @@ CORE_PAPERS = {
     "W2175715045": "Faeder et al. 2009, Rule-Based Modeling of Biochemical Systems with BioNetGen",
 }
 
-OPENALEX_URL = (
+OPENALEX_BASE = (
     "https://api.openalex.org/works"
     "?filter=cites:{ids}"
     "&sort=publication_date:desc"
-    "&per-page=100&cursor={cursor}"
-    "&select=id,doi,title,display_name,publication_year,publication_date,primary_location,authorships,ids"
+    "&per-page=100"
+    "&select=id,doi,title,display_name,type,publication_year,publication_date,primary_location,authorships,ids"
     "&mailto=bionetgen.help@gmail.com"
 )
 
+USER_AGENT = "BioNetGen-CitationWatch/1.0 (mailto:bionetgen.help@gmail.com)"
+SKIP_TYPES = {"dissertation"}
 TITLE_SIMILARITY_THRESHOLD = 0.92
 
 
@@ -46,17 +51,47 @@ def normalize_title(title: str) -> str:
 
 
 def fetch_all_citing_works() -> list[dict]:
+    """Fetch all citing works from OpenAlex.
+
+    Uses cursor pagination when OPENALEX_API_KEY is set, and keyless page=1..N
+    pagination (valid up to 10,000 results) otherwise, since OpenAlex requires
+    an API key for cursor paging past page 1.
+    """
     ids = "|".join(CORE_PAPERS)
+    api_key = os.environ.get("OPENALEX_API_KEY", "").strip()
+    base = OPENALEX_BASE.format(ids=ids)
     results = []
-    cursor = "*"
-    while cursor:
-        url = OPENALEX_URL.format(ids=ids, cursor=cursor)
-        with urllib.request.urlopen(url, timeout=30) as resp:
-            data = json.load(resp)
-        results.extend(data["results"])
-        cursor = data.get("meta", {}).get("next_cursor")
-        if not data["results"]:
-            break
+
+    if api_key:
+        key_param = "&api_key=" + urllib.parse.quote(api_key)
+        cursor = "*"
+        while cursor:
+            url = f"{base}&cursor={urllib.parse.quote(cursor)}{key_param}"
+            req = urllib.request.Request(url, headers={"User-Agent": USER_AGENT})
+            with urllib.request.urlopen(req, timeout=30) as resp:
+                data = json.load(resp)
+            batch = data.get("results", [])
+            if not batch:
+                break
+            results.extend(batch)
+            cursor = data.get("meta", {}).get("next_cursor")
+            time.sleep(0.15)
+    else:
+        page = 1
+        while page <= 100:
+            url = f"{base}&page={page}"
+            req = urllib.request.Request(url, headers={"User-Agent": USER_AGENT})
+            with urllib.request.urlopen(req, timeout=30) as resp:
+                data = json.load(resp)
+            batch = data.get("results", [])
+            if not batch:
+                break
+            results.extend(batch)
+            total = data.get("meta", {}).get("count", 0)
+            if len(results) >= total:
+                break
+            page += 1
+            time.sleep(0.15)
     return results
 
 
@@ -150,6 +185,8 @@ def main():
     for w in works:
         wid = work_short_id(w)
         if wid in seen:
+            continue
+        if (w.get("type") or "").lower() in SKIP_TYPES:
             continue
         doi = (w.get("doi") or "").replace("https://doi.org/", "").lower()
         pmid = None
