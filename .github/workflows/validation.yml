@@ -192,7 +192,9 @@ jobs:
       # windows next
       - name: Prepare windows bundle
         if: startsWith(matrix.config.name, 'windows')
+        shell: bash
         run: |
+          set -euo pipefail
           cd D:/a/bionetgen/bionetgen/bng2
           mkdir -p bng_bundle
           cp BNG2.pl bng_bundle/.
@@ -205,10 +207,29 @@ jobs:
           cp -r Perl2 bng_bundle/.
           cp -r Validate bng_bundle/.
           cp -r bin bng_bundle/.
-          cp C:/tools/cygwin/bin/cygwin*dll  bng_bundle/bin/. 
-          cp C:/tools/cygwin/bin/cygstdc*dll bng_bundle/bin/. 
-          cp C:/tools/cygwin/bin/cygz*dll    bng_bundle/bin/. 
-          cp C:/tools/cygwin/bin/cyggcc*dll  bng_bundle/bin/. 
+          # Copy core and all transitive Cygwin DLL dependencies of run_network.exe
+          # (newer Cygwin cygstdc++-6.dll also links cygiconv-2.dll and cygintl-8.dll).
+          cp C:/tools/cygwin/bin/cygwin*dll  bng_bundle/bin/.
+          cp C:/tools/cygwin/bin/cygstdc*dll bng_bundle/bin/.
+          cp C:/tools/cygwin/bin/cygz*dll    bng_bundle/bin/.
+          cp C:/tools/cygwin/bin/cyggcc*dll  bng_bundle/bin/.
+          while IFS= read -r dll; do
+            dll=$(echo "$dll" | tr -d '\r' | sed 's/^[[:space:]]*//;s/[[:space:]]*$//')
+            case "$dll" in
+              [Cc]:\\tools\\cygwin\\bin\\*.dll)
+                src="${dll//\\//}"
+                cp -v "$src" bng_bundle/bin/.
+                ;;
+            esac
+          done < <(PATH="/c/tools/cygwin/bin:$PATH" C:/tools/cygwin/bin/cygcheck.exe bng_bundle/bin/run_network.exe)
+          # Smoke-test run_network.exe with Cygwin removed from PATH so missing
+          # DLLs (exit 53 / STATUS_DLL_NOT_FOUND) fail CI immediately.
+          out=$(PATH="/c/Windows/System32:/c/Windows" bng_bundle/bin/run_network.exe -h 2>&1 || true)
+          echo "$out"
+          echo "$out" | grep -q "Usage:" || {
+            echo "ERROR: run_network.exe failed standalone DLL smoke test"
+            exit 1
+          }
           tar cvf bng_bundle.tar bng_bundle
       
       # /c/tools/cygwin/bin/cygwin1.dll
