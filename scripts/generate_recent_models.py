@@ -184,12 +184,12 @@ def render_page(rows, count):
         if r.get("rulehub_path"):
             rh_rel = r["rulehub_path"].name
             lines.append(
-                f"[View model code on RuleHub](https://github.com/RuleWorld/RuleHub/tree/main/Published/{rh_rel})"
+                f"[View model code on RuleHub](https://github.com/RuleWorld/RuleHub/tree/master/Published/{rh_rel})"
             )
         else:
             lines.append(
                 "*Not yet archived in RuleHub. "
-                "[Help add it](https://github.com/RuleWorld/RuleHub/blob/main/AddingModels.md).*"
+                "[Help add it](https://github.com/RuleWorld/RuleHub/blob/master/AddingModels.md).*"
             )
         lines.append("")
     OUTPUT_MD.write_text("\n".join(lines))
