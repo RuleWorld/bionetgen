@@ -16,6 +16,7 @@
   doi: 10.3389/fimmu.2026.1663008
   system: MEK/ERK signaling
   pmid: '42136668'
+  rulehub: Miller2025_MEK
 - year: 2026
   authors: Danishuddin et al.
   title: A cellular Digital Twin framework for predictive and mechanistic modeling of drug responses
@@ -378,6 +379,7 @@
   doi: 10.1091/mbc.e19-09-0548
   system: EGFR signaling
   pmid: '31913761'
+  rulehub: Salazar-Cavazos2019
 - year: 2020
   authors: Prada J et al.
   title: A systems-biology model of the tumor necrosis factor (TNF) interactions with TNF receptor 1 and
@@ -431,6 +433,7 @@
   doi: 10.1063/1.5096774
   system: Simulation methods
   pmid: '31255063'
+  rulehub: Lin2019
 - year: 2019
   authors: Pharris MC et al.
   title: A multi-state model of the CaMKII dodecamer suggests a role for calmodulin in maintenance of
@@ -783,6 +786,7 @@
   doi: 10.1371/journal.pone.0104240
   system: TCR signaling
   pmid: '25147952'
+  rulehub: ChylekTCR2014
 - year: 2014
   authors: Dushek O et al.
   title: Biosensor architectures for high-fidelity reporting of cellular signaling.
@@ -798,6 +802,7 @@
   doi: 10.3389/fimmu.2014.00172
   system: FcεRI signaling
   pmid: '24782869'
+  rulehub: ChylekFceRI2014
 - year: 2014
   authors: Kozer N et al.
   title: Recruitment of the adaptor protein Grb2 to EGFR tetramers.
@@ -820,6 +825,7 @@
   doi: 10.1371/journal.pone.0078887
   system: NF-κB signaling
   pmid: '24324544'
+  rulehub: Pekalski2013
 - year: 2013
   authors: Falkenberg CV, Blinov MJ, Loew LM.
   title: 'Pleomorphic ensembles: formation of large clusters composed of weakly interacting multivalent
@@ -934,6 +940,7 @@
   doi: 10.1371/journal.pone.0051669
   system: FcεRI signaling
   pmid: '23284735'
+  rulehub: BaruaFceRI2012
 - year: 2012
   authors: Creamer MS et al.
   title: Specification, annotation, visualization and simulation of a large rule-based model for ERBB
@@ -950,6 +957,7 @@
   doi: 10.4049/jimmunol.1102003
   system: B cell receptor signaling
   pmid: '22711887'
+  rulehub: BaruaBCR2012
 - year: 2012
   authors: Michalski PJ, Loew LM.
   title: 'CaMKII activation and dynamics are independent of the holoenzyme structure: an infinite subunit

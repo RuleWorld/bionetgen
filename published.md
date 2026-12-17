@@ -31,7 +31,7 @@ This page lists publications that have applied a BioNetGen rule-based model to a
 <td><a href="https://doi.org/{{ pub.doi }}">{{ pub.title }}</a></td>
 <td>{{ pub.journal }}</td>
 <td>{% if pub.pmid %}<a href="https://pubmed.ncbi.nlm.nih.gov/{{ pub.pmid }}/">{{ pub.pmid }}</a>{% endif %}</td>
-<td>{% if pub.rulehub %}<a href="https://github.com/RuleWorld/RuleHub/tree/main/Published/{{ pub.rulehub }}">{{ pub.rulehub }}</a>{% endif %}</td>
+<td>{% if pub.rulehub %}<a href="https://github.com/RuleWorld/RuleHub/tree/master/Published/{{ pub.rulehub }}">{{ pub.rulehub }}</a>{% endif %}</td>
 </tr>
 {% endfor %}
 </tbody>
