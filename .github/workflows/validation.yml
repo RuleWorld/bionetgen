@@ -192,24 +192,40 @@ jobs:
       # windows next
       - name: Prepare windows bundle
         if: startsWith(matrix.config.name, 'windows')
+        shell: pwsh
         run: |
-          cd D:/a/bionetgen/bionetgen/bng2
-          mkdir -p bng_bundle
-          cp BNG2.pl bng_bundle/.
-          cp CHANGES.txt bng_bundle/.
-          cp CREDITS.txt bng_bundle/.
-          cp ../LICENSE bng_bundle/.
-          cp VERSION bng_bundle/.
-          cp -r Models2 bng_bundle/.
-          cp -r Network3 bng_bundle/.
-          cp -r Perl2 bng_bundle/.
-          cp -r Validate bng_bundle/.
-          cp -r bin bng_bundle/.
-          cp C:/tools/cygwin/bin/cygwin*dll  bng_bundle/bin/. 
-          cp C:/tools/cygwin/bin/cygstdc*dll bng_bundle/bin/. 
-          cp C:/tools/cygwin/bin/cygz*dll    bng_bundle/bin/. 
-          cp C:/tools/cygwin/bin/cyggcc*dll  bng_bundle/bin/. 
-          tar cvf bng_bundle.tar bng_bundle
+          $ErrorActionPreference = "Stop"
+          Set-Location D:/a/bionetgen/bionetgen/bng2
+          New-Item -ItemType Directory -Force -Path bng_bundle | Out-Null
+          Copy-Item BNG2.pl, CHANGES.txt, CREDITS.txt, ../LICENSE, VERSION bng_bundle/
+          Copy-Item -Recurse Models2, Network3, Perl2, Validate, bin bng_bundle/
+          # Copy core and all transitive Cygwin DLL dependencies of run_network.exe
+          # (newer Cygwin cygstdc++-6.dll also links cygiconv-2.dll and cygintl-8.dll).
+          Copy-Item C:/tools/cygwin/bin/cygwin*.dll, C:/tools/cygwin/bin/cygstdc*.dll, C:/tools/cygwin/bin/cygz*.dll, C:/tools/cygwin/bin/cyggcc*.dll bng_bundle/bin/
+          $origPath = $env:PATH
+          $env:PATH = "C:\tools\cygwin\bin;$origPath"
+          $deps = & C:\tools\cygwin\bin\cygcheck.exe bng_bundle/bin/run_network.exe
+          foreach ($line in $deps) {
+            $dll = $line.Trim()
+            if ($dll -match '^[Cc]:\\tools\\cygwin\\bin\\.*\.dll$') {
+              Write-Host "Copying transitive Cygwin DLL: $dll"
+              Copy-Item $dll bng_bundle/bin/
+            }
+          }
+          # Smoke-test run_network.exe with Cygwin stripped from PATH so any missing
+          # DLL (exit 53 / STATUS_DLL_NOT_FOUND) fails CI immediately.
+          $env:PATH = "C:\Windows\System32;C:\Windows"
+          $ErrorActionPreference = "Continue"
+          $out = (& .\bng_bundle\bin\run_network.exe -h 2>&1) | Out-String
+          $rc = $LASTEXITCODE
+          $env:PATH = $origPath
+          $ErrorActionPreference = "Stop"
+          Write-Host "Smoke test exit=$rc"
+          Write-Host $out
+          if ($out -notmatch "Usage:") {
+            throw "run_network.exe failed standalone DLL smoke test (exit=$rc)"
+          }
+          tar -cvf bng_bundle.tar bng_bundle
       
       # /c/tools/cygwin/bin/cygwin1.dll
       # needed files: cygwin1.dll,cygstdc++-6.dll,cygz.dll,cyggcc_s-seh-1.dll
