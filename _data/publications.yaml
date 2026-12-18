@@ -8,6 +8,7 @@
   journal: NPJ Syst. Biol. Appl.
   doi: 10.1038/s41540-026-00840-x
   system: Ras/SOS signaling
+  rulehub: Yonosh2026
 - year: 2026
   authors: Miller EF et al.
   title: Using PyBioNetFit to leverage qualitative and quantitative data in biological model
@@ -62,6 +63,7 @@
   doi: 10.1038/s41598-026-44353-3
   system: MAPK/ERK signaling
   pmid: '41865127'
+  rulehub: Kocieniewski2026
 - year: 2025
   authors: Sarabipour S et al.
   title: Impact of ligand binding on VEGFR1, VEGFR2, and NRP1 localization in human endothelial cells.
@@ -69,6 +71,7 @@
   doi: 10.1371/journal.pcbi.1013254
   system: VEGFR signaling
   pmid: '40668864'
+  rulehub: Sarabipour2025
 - year: 2025
   authors: Larkin CI et al.
   title: A detailed kinetic model of Eastern equine encephalitis virus replication in a susceptible host
@@ -106,6 +109,7 @@
   doi: 10.1371/journal.pcbi.1011798
   system: VEGFR signaling
   pmid: '38324585'
+  rulehub: Sarabipour2024
 - year: 2024
   authors: Sevrin T et al.
   title: Cell-specific models reveal conformation-specific RAF inhibitor combinations that synergistically
@@ -219,6 +223,7 @@
   doi: 10.1038/s41586-022-05194-y
   system: Cell fate/MAPK signaling
   pmid: '36104561'
+  rulehub: Rukhlenko2022
 - year: 2022
   authors: Erdem C et al.
   title: A scalable, open-source implementation of a large-scale mechanistic model for single cell proliferation
@@ -250,6 +255,7 @@
   doi: 10.1371/journal.pcbi.1010152
   system: Transcriptional noise
   pmid: '36084132'
+  rulehub: Bullock2022
 - year: 2022
   authors: Tserunyan V et al.
   title: Computational analysis of 4-1BB-induced NFκB signaling suggests improvements to CAR cell design.
@@ -343,6 +349,7 @@
   doi: 10.1038/s41467-020-19582-3
   system: JNK/p38 signaling
   pmid: '33188182'
+  rulehub: Kirsch2020
 - year: 2020
   authors: Salzer B et al.
   title: Engineering AvidCARs for combinatorial antigen recognition and reversible control of CAR function.
@@ -403,6 +410,7 @@
   doi: 10.1038/s41598-020-69380-6
   system: Cancer radiotherapy
   pmid: '32724100'
+  rulehub: Hat2020
 - year: 2020
   authors: Makaryan SZ et al.
   title: 'Enhancing network activation in natural killer cells: predictions from in silico modeling.'
@@ -418,6 +426,7 @@
   doi: 10.1371/journal.pcbi.1006706
   system: IGF1R signaling
   pmid: '30653502'
+  rulehub: Erickson2019
 - year: 2019
   authors: Nikolaev Y et al.
   title: 'Systems NMR: single-sample quantification of RNA, proteins and metabolites for biomolecular
@@ -495,6 +504,7 @@
   doi: 10.1371/journal.pcbi.1006336
   system: Epigenetic switching
   pmid: '30074987'
+  rulehub: Tse2018
 - year: 2018
   authors: Singh M et al.
   title: Shift from stochastic to spatially-ordered expression of serine-glycine synthesis enzymes in
@@ -503,6 +513,7 @@
   doi: 10.1038/s41598-018-27266-8
   system: Metabolic gene expression
   pmid: '29925909'
+  rulehub: Singh2018
 - year: 2018
   authors: Rohrs JA et al.
   title: Computational Model of Chimeric Antigen Receptors Explains Site-Specific Phosphorylation Kinetics.
@@ -554,6 +565,7 @@
   doi: 10.1371/journal.pcbi.1006000
   system: Stem cell pluripotency
   pmid: '29451874'
+  rulehub: Lin2018
 - year: 2018
   authors: Antunes G et al.
   title: Molecular mechanisms of detection and discrimination of dynamic signals.
@@ -681,6 +693,7 @@
   doi: 10.1186/s13062-016-0164-z
   system: NF-κB signaling
   pmid: '27835978'
+  rulehub: Korwek2016
 - year: 2016
   authors: Camillo BD et al.
   title: A rule-based model of insulin signalling pathway.
@@ -718,6 +731,7 @@
   doi: 10.1016/j.bpj.2015.02.030
   system: Proteomics integration
   pmid: '25863072'
+  rulehub: Stites2015
 - year: 2015
   authors: Hawse WF et al.
   title: 'Cutting Edge: Differential Regulation of PTEN by TCR, Akt, and FoxO1 Controls CD4+ T Cell Fate
@@ -734,6 +748,7 @@
   doi: 10.1371/journal.pone.0116550
   system: Autophagy/mTORC1 signaling
   pmid: '25761126'
+  rulehub: Szymanska2015
 - year: 2015
   authors: Birtwistle MR.
   title: Analytical reduction of combinatorial complexity arising from multiple protein modification sites.
@@ -756,6 +771,7 @@
   doi: 10.1016/j.bpj.2015.08.035
   system: Gene network switching
   pmid: '26488666'
+  rulehub: Tse2015
 - year: 2015
   authors: Haack F et al.
   title: Spatio-temporal Model of Endogenous ROS and Raft-Dependent WNT/Beta-Catenin Signaling Driving
@@ -818,6 +834,7 @@
   doi: 10.3390/cells2030506
   system: Mitotic kinetochore
   pmid: '24709796'
+  rulehub: Ibrahim2013
 - year: 2013
   authors: Pękalski J et al.
   title: 'Spontaneous NF-κB activation by autocrine TNFα signaling: a computational analysis.'
@@ -881,6 +898,7 @@
   doi: 10.1371/journal.pone.0060159
   system: FcεRI signaling
   pmid: '23544131'
+  rulehub: Liu2013
 - year: 2013
   authors: Falkenberg CV, Loew LM.
   title: Computational analysis of Rho GTPase cycling.
