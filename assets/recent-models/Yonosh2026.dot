@@ -1,0 +1,11 @@
+graph G {
+  overlap=false;
+  splines=true;
+  node [shape=ellipse, style=filled, fillcolor="#dbeafe", color="#3b82f6", fontname="Helvetica", fontsize=11];
+  edge [color="#94a3b8"];
+  "n0::n0::n0" [label="0"];
+  "n0::n0::n1" [label="p"];
+  "n0::n1" [label="sos"];
+  "n1::n0" [label="ras"];
+  "n0::n1" -- "n1::n0";
+}

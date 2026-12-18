@@ -14,7 +14,7 @@ A closer look at the 10 most recent publications from [Published BioNetGen Model
 
 *Yonosh KA, Faeder JR. — NPJ Syst. Biol. Appl., 2026. [Read the paper](https://doi.org/10.1038/s41540-026-00840-x).*
 
-*Not yet archived in RuleHub. [Help add it](https://github.com/RuleWorld/RuleHub/blob/master/AddingModels.md).*
+[View model code on RuleHub](https://github.com/RuleWorld/RuleHub/tree/master/Published/Yonosh2026)
 
 ## Using PyBioNetFit to leverage qualitative and quantitative data in biological model parameterization and uncertainty quantification.
 
@@ -56,13 +56,13 @@ A closer look at the 10 most recent publications from [Published BioNetGen Model
 
 *Kocieniewski P et al. — Sci. Rep., 2026. [Read the paper](https://doi.org/10.1038/s41598-026-44353-3).*
 
-*Not yet archived in RuleHub. [Help add it](https://github.com/RuleWorld/RuleHub/blob/master/AddingModels.md).*
+[View model code on RuleHub](https://github.com/RuleWorld/RuleHub/tree/master/Published/Kocieniewski2026)
 
 ## Impact of ligand binding on VEGFR1, VEGFR2, and NRP1 localization in human endothelial cells.
 
 *Sarabipour S et al. — PLOS Comput. Biol., 2025. [Read the paper](https://doi.org/10.1371/journal.pcbi.1013254).*
 
-*Not yet archived in RuleHub. [Help add it](https://github.com/RuleWorld/RuleHub/blob/master/AddingModels.md).*
+[View model code on RuleHub](https://github.com/RuleWorld/RuleHub/tree/master/Published/Sarabipour2025)
 
 ## A detailed kinetic model of Eastern equine encephalitis virus replication in a susceptible host cell.
 
