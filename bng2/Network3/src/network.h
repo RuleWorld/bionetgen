@@ -198,6 +198,7 @@ struct NETWORK{
 	vector<vector<int> >    func_tfuns;              // tfuns read by each function (parallel to functions)
 	bool has_tfuns;                                  // true if any tfun functions exist
 	double* time_pointer;                            // pointer to time variable for updating during ODE integration
+	bool on_the_fly;                                 // emit edgepop: and read stdin updates only when --on-the-fly is enabled (issue #394)
 };
 
 extern struct NETWORK network;
