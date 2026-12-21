@@ -1,6 +1,25 @@
 CHANGES to BioNetGen
-updated 16 December 2026
+updated 21 December 2026
 https://github.com/RuleWorld/bionetgen/
+
+== BioNetGen-2.9.7==
+'''''2026 December'''''
+
+== Bug fixes (Perl2 / BNG2.pl) ==
+* Parse `tfun()` as a first-class AST node in `Expression.pm`, eliminating the `0.0` placeholder substitution bugs (distinct `tfun()` rules merged as duplicates, literal `0.0` overwritten, multiple `tfun()` calls swapped, local-function `tfun()` expanded as `ConstantExpression`), and reject `tfun()` in `begin parameters` or with non-identifier index expressions at parse time (#392, #393).
+
+== Bug fixes (Network3 / run_network) ==
+* Gate the `edgepop:` / `stdin` on-the-fly handshake behind an opt-in `--on-the-fly` flag (passed automatically by `BNG2.pl`), so standalone `run_network -p ssa` / `-p psa` never blocks on open `stdin` (#394, #396).
+* Default `run_network -p psa` without `--poplevel` to a scaling target of `100` (matching `BNG2.pl`) and resolve `--poplevel <= 1` fallback to SSA regardless of flag order (#395, #396).
+
+== Packaging ==
+* Bundle all transitive Cygwin DLL dependencies of `run_network.exe` (including `cygiconv-2.dll` and `cygintl-8.dll`) in the Windows release archive with a clean-`PATH` smoke test (#388).
+
+== NFsim ==
+* Bundles [NFsim 2.0.3](https://github.com/RuleWorld/nfsim/releases/tag/v2.0.3), fixing the `v2.0.2` gelling-model performance regression in `getSpeciesCompartment()` (#213, #214) and 20 BioNetGen conformance, error-handling, and performance faults (#215, #216).
+
+== Known issues ==
+* On macOS, binaries extracted from a downloaded archive keep the quarantine flag, and macOS may stop NFsim or run_network. Run `xattr -dr com.apple.quarantine BioNetGen-2.9.7` once after unpacking.
 
 == BioNetGen-2.9.6==
 '''''2026 December'''''
