@@ -5303,6 +5303,10 @@ int init_gillespie_direct_network(int update_interval, int seed) {
 }
 
 int init_adaptive_scaling_network(int update_interval, int seed, double poplevel, bool pScaleChecker) {
+	if (poplevel <= 1.0) {
+		fprintf(stderr, "ERROR: PSA requires poplevel > 1.0 (got %g)\n", poplevel);
+		exit(1);
+	}
 	int i;
 	Rxn** rarray;
 
@@ -5853,7 +5857,7 @@ int update_concentrations(int irxn) {
 				force_update = 1;
 			/* Handle species populated for first time */
 			if (GSP.ever_populated[pi] == 0) {
-				if (GSP.as_reactant_list->l_arr[pi] == 0) {
+				if (network.on_the_fly && GSP.as_reactant_list->l_arr[pi] == 0) {
 					if (!spec_newpop)
 						spec_newpop = new_iarray(1, 10);
 					/* Check if reactions have already been generated for this
@@ -6001,7 +6005,7 @@ int update_concentrations_psa(int irxn) {
 				force_update = 1;
 			/* Handle species populated for first time */
 			if (GSP.ever_populated[pi] == 0) {
-				if (GSP.as_reactant_list->l_arr[pi] == 0) {
+				if (network.on_the_fly && GSP.as_reactant_list->l_arr[pi] == 0) {
 					if (!spec_newpop)
 						spec_newpop = new_iarray(1, 10);
 					/* Check if reactions have already been generated for this

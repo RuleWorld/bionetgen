@@ -134,8 +134,10 @@ int main(int argc, char *argv[]){
     int propagator = CVODE;
     int SOLVER = DENSE;
     int outtime = -1;
-    double poplevel = 0.0;
+    double poplevel = 100.0;
+    bool poplevel_set = false;
     bool pScaleChecker = true;
+    bool on_the_fly = false;
     //
     double maxSteps = INFINITY;//LONG_MAX;//-1;
     double stepInterval = INFINITY;//LONG_MAX;// -1;
@@ -289,14 +291,11 @@ int main(int argc, char *argv[]){
 			}
 			else if (long_opt == "poplevel"){
                 poplevel = rint(atof(argv[iarg]));
-				if (poplevel <= 1.0){
-                    cout << "Scaling target is too small (<= 1), using SSA without any scaling" << endl;
-                    propagator = SSA;
-				}
-                else {
-                    propagator = PSA;
-                    cout << "Using scaling method to accelerate simulation" << endl;
-                }
+                poplevel_set = true;
+			}
+			else if (long_opt == "on-the-fly"){
+				on_the_fly = true;
+				break;
 			}
 			else if (long_opt == "check_product_scale"){
 				if (atoi(argv[iarg]) != 0){
@@ -327,6 +326,20 @@ int main(int argc, char *argv[]){
     }
 
     /* Check input options for consistency */
+    if (poplevel_set || propagator == PSA) {
+        if (!poplevel_set) {
+            poplevel = 100.0;
+            cout << "'poplevel' not defined, using default scaling target: " << poplevel << endl;
+        }
+        if (poplevel <= 1.0) {
+            cout << "Scaling target is too small (<= 1), using SSA without any scaling" << endl;
+            propagator = SSA;
+        }
+        else {
+            propagator = PSA;
+            cout << "Using scaling method to accelerate simulation" << endl;
+        }
+    }
 
     /* Check for correct number of input args */
     argleft = argc - iarg;
@@ -509,6 +522,7 @@ int main(int argc, char *argv[]){
 
 	/* Initialize reaction network */
 	init_network(reactions, rates, species, spec_groups, network_name);
+	network.on_the_fly = on_the_fly;
 
 	// Round species populations if propagator is SSA or PLA
 	if (propagator == SSA || propagator == PLA || propagator == PSA){

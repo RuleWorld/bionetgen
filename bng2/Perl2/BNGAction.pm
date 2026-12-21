@@ -395,6 +395,15 @@ sub simulate
     }
     # SSA has no special arguments
 
+    # Enable on-the-fly edgepop stdin/stdout handshake only when BNG2.pl is driving
+    # run_network with reaction rules available for expansion (issue #394).
+    if ( ($method eq 'ssa' || $method eq 'psa')
+         && $model->SpeciesList && @{$model->SpeciesList->Array} > 0
+         && $model->RxnRules && @{$model->RxnRules} )
+    {
+        push @command, "--on-the-fly";
+    }
+
     # add method options
     {
         my $opts = $METHODS->{$method}->{options};

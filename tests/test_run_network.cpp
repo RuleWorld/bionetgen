@@ -254,7 +254,7 @@ TEST_CASE("run_network SSA and PSA do not segfault on EOF when edge species popu
     const std::string null_in = "/dev/null";
 #endif
 
-    for (const std::string& flags : {std::string("-p ssa -h 1"), std::string("-p psa --poplevel 100 -h 1")}) {
+    for (const std::string& flags : {std::string("-p ssa --on-the-fly -h 1"), std::string("-p psa --on-the-fly --poplevel 100 -h 1")}) {
         fs::path out_prefix = dir / (flags.find("psa") != std::string::npos ? "out_psa" : "out_ssa");
         std::ostringstream cmd;
         cmd << "\"" << RUN_NETWORK_PATH << "\""
@@ -363,6 +363,166 @@ TEST_CASE("run_network SSA bubbles fast reactions at end of reaction list (issue
     // Before #265 fix, fast_last is 3-4x slower than fast_first.
     // With the fix, both should be nearly identical (allow generous 2.2x margin for CI jitter).
     CHECK(dt_last <= std::max(dt_first * 2.2, dt_first + 0.15));
+
+    fs::remove_all(dir);
+}
+
+TEST_CASE("run_network SSA and PSA only emit edgepop/read stdin with --on-the-fly (issue #394)", "[run_network][ssa][psa][edgepop]") {
+    namespace fs = std::filesystem;
+    if (!file_exists(RUN_NETWORK_PATH)) {
+        SKIP("run_network executable not found at " << RUN_NETWORK_PATH);
+    }
+
+    fs::path dir = fs::temp_directory_path() / "bng_issue_394_edgepop";
+    fs::remove_all(dir);
+    fs::create_directories(dir);
+
+    fs::path net_path = dir / "syn.net";
+    {
+        std::ofstream net(net_path);
+        net << "begin parameters\n"
+            << "    1 k1 100\n"
+            << "end parameters\n"
+            << "begin species\n"
+            << "    1 A() 0\n"
+            << "end species\n"
+            << "begin reactions\n"
+            << "    1 0 1 k1\n"
+            << "end reactions\n"
+            << "begin groups\n"
+            << "    1 Atot 1\n"
+            << "end groups\n";
+    }
+
+#ifdef _WIN32
+    const std::string null_in = "NUL";
+#else
+    const std::string null_in = "/dev/null";
+#endif
+
+    // Standalone runs (without --on-the-fly) must never emit edgepop: or read stdin.
+    for (const std::string& flags : {std::string("-p ssa -h 1"), std::string("-p psa -h 1")}) {
+        std::string tag = flags.find("psa") != std::string::npos ? "standalone_psa" : "standalone_ssa";
+        fs::path out_prefix = dir / tag;
+        fs::path log_path = dir / (tag + ".log");
+        std::ostringstream cmd;
+        cmd << "\"" << RUN_NETWORK_PATH << "\""
+            << " -o \"" << out_prefix.string() << "\" " << flags
+            << " -g \"" << net_path.string() << "\""
+            << " \"" << net_path.string() << "\" 0.5 4"
+            << " < " << null_in
+            << " > \"" << log_path.string() << "\" 2>&1";
+        INFO("flags: " << flags);
+        REQUIRE(run_shell(cmd.str()) == 0);
+
+        std::ifstream log_in(log_path);
+        std::ostringstream log_buf;
+        log_buf << log_in.rdbuf();
+        CHECK(log_buf.str().find("edgepop:") == std::string::npos);
+    }
+
+    // Opt-in --on-the-fly emits edgepop: and handles 'continue' on stdin.
+    {
+        fs::path out_prefix = dir / "otf_ssa";
+        fs::path log_path = dir / "otf_ssa.log";
+        fs::path in_path = dir / "continue.in";
+        {
+            std::ofstream inf(in_path);
+            inf << "continue\n";
+        }
+        std::ostringstream cmd;
+        cmd << "\"" << RUN_NETWORK_PATH << "\""
+            << " -o \"" << out_prefix.string() << "\" -p ssa --on-the-fly -h 1"
+            << " -g \"" << net_path.string() << "\""
+            << " \"" << net_path.string() << "\" 0.5 4"
+            << " < \"" << in_path.string() << "\""
+            << " > \"" << log_path.string() << "\" 2>&1";
+        REQUIRE(run_shell(cmd.str()) == 0);
+
+        std::ifstream log_in(log_path);
+        std::ostringstream log_buf;
+        log_buf << log_in.rdbuf();
+        CHECK(log_buf.str().find("edgepop: A()") != std::string::npos);
+    }
+
+    fs::remove_all(dir);
+}
+
+TEST_CASE("run_network -p psa defaults poplevel to 100 when omitted (issue #395)", "[run_network][psa]") {
+    namespace fs = std::filesystem;
+    if (!file_exists(RUN_NETWORK_PATH)) {
+        SKIP("run_network executable not found at " << RUN_NETWORK_PATH);
+    }
+
+    fs::path dir = fs::temp_directory_path() / "bng_issue_395_psa_poplevel";
+    fs::remove_all(dir);
+    fs::create_directories(dir);
+
+    auto write_net = [&](const std::string& name, const std::string& body) {
+        fs::path p = dir / name;
+        std::ofstream f(p);
+        f << body;
+        return p;
+    };
+
+    fs::path syn_net = write_net("syn.net",
+        "begin parameters\n  1 k1 10\nend parameters\n"
+        "begin species\n  1 A() 0\nend species\n"
+        "begin reactions\n  1 0 1 k1\nend reactions\n"
+        "begin groups\n  1 A 1\nend groups\n");
+    fs::path dec_net = write_net("dec.net",
+        "begin parameters\n  1 k1 1\nend parameters\n"
+        "begin species\n  1 A() 1000\n  2 B() 0\nend species\n"
+        "begin reactions\n  1 1 2 k1\nend reactions\n"
+        "begin groups\n  1 A 1\n  2 B 2\nend groups\n");
+    fs::path seed_net = write_net("syn_seed.net",
+        "begin parameters\n  1 k1 10\nend parameters\n"
+        "begin species\n  1 A() 5\nend species\n"
+        "begin reactions\n  1 0 1 k1\nend reactions\n"
+        "begin groups\n  1 A 1\nend groups\n");
+
+#ifdef _WIN32
+    const std::string null_in = "NUL";
+#else
+    const std::string null_in = "/dev/null";
+#endif
+
+    auto run_psa = [&](const fs::path& net_path, const std::string& tag, const std::string& extra_flags) {
+        fs::path out_prefix = dir / tag;
+        fs::path log_path = dir / (tag + ".log");
+        std::ostringstream cmd;
+        cmd << "\"" << RUN_NETWORK_PATH << "\""
+            << " -o \"" << out_prefix.string() << "\" " << extra_flags
+            << " -g \"" << net_path.string() << "\""
+            << " \"" << net_path.string() << "\" 0.5 4"
+            << " < " << null_in
+            << " > \"" << log_path.string() << "\" 2>&1";
+        REQUIRE(run_shell(cmd.str()) == 0);
+
+        std::ifstream gdat(out_prefix.string() + ".gdat");
+        REQUIRE(gdat.is_open());
+        std::string line, last;
+        while (std::getline(gdat, line)) {
+            if (!line.empty() && line[0] != '#') last = line;
+        }
+        REQUIRE_FALSE(last.empty());
+        std::istringstream fields(last);
+        double t = -1.0, a = -1.0;
+        fields >> t >> a;
+        CHECK(t == Catch::Approx(2.0).margin(1e-9));
+        return a;
+    };
+
+    double a_syn  = run_psa(syn_net,  "syn",      "-p psa -h 1");
+    double a_dec  = run_psa(dec_net,  "dec",      "-p psa -h 1");
+    double a_seed = run_psa(seed_net, "syn_seed", "-p psa -h 1");
+    CHECK(a_syn > 0.0);
+    CHECK(a_dec < 500.0);
+    CHECK(a_seed > 5.0);
+
+    // Reversed flag order (--poplevel 1 -p psa) must still fall back to SSA.
+    double a_rev = run_psa(syn_net, "syn_rev", "--poplevel 1 -p psa -h 1");
+    CHECK(a_rev > 0.0);
 
     fs::remove_all(dir);
 }
