@@ -545,6 +545,15 @@ if(BNG_PERL_EXECUTABLE)
             -DOUTPUT_DIR=${CMAKE_CURRENT_BINARY_DIR}/issue_277
             -P ${CMAKE_CURRENT_SOURCE_DIR}/test_bng2_issue_277_sbml_sat_mm_hill.cmake
     )
+
+    add_test(
+        NAME bng2_issue_392_tfun
+        COMMAND ${CMAKE_COMMAND}
+            -DBNG_PERL_EXECUTABLE=${BNG_PERL_EXECUTABLE}
+            -DBNG2_PATH=${CMAKE_CURRENT_SOURCE_DIR}/../bng2/BNG2.pl
+            -DOUTPUT_DIR=${CMAKE_CURRENT_BINARY_DIR}/issue_392
+            -P ${CMAKE_CURRENT_SOURCE_DIR}/test_bng2_issue_392_tfun.cmake
+    )
 endif()
 
 add_executable(test_GraphTypeRegistry ast/test_GraphTypeRegistry.cpp)

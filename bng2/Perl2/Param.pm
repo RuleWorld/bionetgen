@@ -413,6 +413,7 @@ sub tfun_to_mathml_piecewise
 {
     my $data = shift;
     my $indent = shift || '';
+    my $no_math_wrapper = shift || 0;
 
     my @x_vals;
     my @y_vals;
@@ -425,6 +426,9 @@ sub tfun_to_mathml_piecewise
         if ($err) {
             warn "WARNING: Cannot convert tfun file '$data->{file}' to SBML: $err\n";
             warn "         Using constant value 0.0 instead.\n";
+            if ($no_math_wrapper) {
+                return $indent . "<cn> 0.0 </cn>\n";
+            }
             return $indent . "<math xmlns=\"http://www.w3.org/1998/Math/MathML\">\n" .
                    $indent . "  <cn> 0.0 </cn>\n" .
                    $indent . "</math>\n";
@@ -438,6 +442,9 @@ sub tfun_to_mathml_piecewise
     }
     else {
         warn "WARNING: Unknown tfun mode: $data->{mode}\n";
+        if ($no_math_wrapper) {
+            return $indent . "<cn> 0.0 </cn>\n";
+        }
         return $indent . "<math xmlns=\"http://www.w3.org/1998/Math/MathML\">\n" .
                $indent . "  <cn> 0.0 </cn>\n" .
                $indent . "</math>\n";
@@ -455,14 +462,14 @@ sub tfun_to_mathml_piecewise
 
     # Build piecewise function based on interpolation method
     if ($method eq 'step') {
-        return tfun_to_mathml_step(\@x_vals, \@y_vals, $index_var, $indent);
+        return tfun_to_mathml_step(\@x_vals, \@y_vals, $index_var, $indent, $no_math_wrapper);
     }
 
     # Default: linear interpolation
-    my $string = $indent . "<math xmlns=\"http://www.w3.org/1998/Math/MathML\">\n";
-    my $indent2 = $indent . "  ";
-    my $indent3 = $indent . "    ";
-    my $indent4 = $indent . "      ";
+    my $string = $no_math_wrapper ? '' : ($indent . "<math xmlns=\"http://www.w3.org/1998/Math/MathML\">\n");
+    my $indent2 = $no_math_wrapper ? $indent : ($indent . "  ");
+    my $indent3 = $indent2 . "  ";
+    my $indent4 = $indent3 . "  ";
 
     # Build piecewise function
     $string .= $indent2 . "<piecewise>\n";
@@ -533,7 +540,7 @@ sub tfun_to_mathml_piecewise
     $string .= $indent3 . "</otherwise>\n";
 
     $string .= $indent2 . "</piecewise>\n";
-    $string .= $indent . "</math>\n";
+    $string .= $indent . "</math>\n" unless $no_math_wrapper;
 
     return $string;
 }
@@ -601,16 +608,17 @@ sub read_tfun_file_simple
 # Step function is left-continuous: f(x) = y[i] for x in [x[i], x[i+1])
 sub tfun_to_mathml_step
 {
-    my ($x_vals_ref, $y_vals_ref, $index_var, $indent) = @_;
+    my ($x_vals_ref, $y_vals_ref, $index_var, $indent, $no_math_wrapper) = @_;
+    $no_math_wrapper ||= 0;
 
     my @x_vals = @$x_vals_ref;
     my @y_vals = @$y_vals_ref;
     my $n_points = scalar(@x_vals);
 
-    my $string = $indent . "<math xmlns=\"http://www.w3.org/1998/Math/MathML\">\n";
-    my $indent2 = $indent . "  ";
-    my $indent3 = $indent . "    ";
-    my $indent4 = $indent . "      ";
+    my $string = $no_math_wrapper ? '' : ($indent . "<math xmlns=\"http://www.w3.org/1998/Math/MathML\">\n");
+    my $indent2 = $no_math_wrapper ? $indent : ($indent . "  ");
+    my $indent3 = $indent2 . "  ";
+    my $indent4 = $indent3 . "  ";
 
     $string .= $indent2 . "<piecewise>\n";
 
@@ -658,7 +666,7 @@ sub tfun_to_mathml_step
     $string .= $indent3 . "</otherwise>\n";
 
     $string .= $indent2 . "</piecewise>\n";
-    $string .= $indent . "</math>\n";
+    $string .= $indent . "</math>\n" unless $no_math_wrapper;
 
     return $string;
 }

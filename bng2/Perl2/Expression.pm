@@ -118,190 +118,234 @@ sub tfun_placeholder
     return @_ ? $_[0] : 0;
 }
 
-# Parse tfun() syntax - supports both file-based and inline data
-# Patterns:
+# Parse tfun() arguments directly from $$sptr positioned just after "tfun(".
+# Advances $$sptr past the matching closing ')' and returns (\%tfun_data, $err).
+# Supports both file-based and inline data:
 #   tfun('file.tfun')                    - file-based, time-indexed (default)
-#   tfun('file.tfun', time)               - file-based, explicit time index
-#   tfun('file.tfun', x)                  - file-based, parameter/observable indexed
-#   tfun([x], [y], index)                 - inline data
-#   tfun(..., method=>"linear")           - with method option
-sub parse_tfun_syntax
+#   tfun('file.tfun', time)              - file-based, explicit time index
+#   tfun('file.tfun', x)                 - file-based, parameter/observable/function indexed
+#   tfun([x], [y], index)                - inline data
+#   tfun(..., method=>"linear")          - with method option
+sub parse_tfun_args
 {
-    my $sptr = shift;  # Reference to expression string
+    my $sptr = shift;  # Reference to remaining expression string just after "tfun("
     my %tfun_data;
 
-    # Make a working copy
     my $str = $$sptr;
+    my $depth = 1;
+    my $pos = 0;
+    my $args = '';
+    my $in_quote = '';
 
-    # Find tfun( and extract arguments with balanced parentheses
-    if ($str =~ /tfun\s*\(/) {
-        # Find the position after "tfun("
-        my $start = $+[0];  # Position after the match
-
-        # Extract balanced parentheses content
-        my $depth = 1;
-        my $pos = $start;
-        my $args = '';
-
-        while ($pos < length($str) && $depth > 0) {
-            my $char = substr($str, $pos, 1);
-            if ($char eq '(') {
-                $depth++;
-                $args .= $char if $depth > 1;  # Don't include the final closing paren
-            } elsif ($char eq ')') {
-                $depth--;
-                $args .= $char if $depth > 0;  # Don't include the final closing paren
-            } else {
-                $args .= $char;
+    while ($pos < length($str) && $depth > 0) {
+        my $char = substr($str, $pos, 1);
+        if ($in_quote ne '') {
+            $args .= $char;
+            if ($char eq $in_quote) {
+                $in_quote = '';
             }
-            $pos++;
-        }
-
-        # If we didn't find balanced parentheses, return error
-        if ($depth != 0) {
-            print "ERROR: Unbalanced parentheses in tfun() call\n";
-            return undef;
-        }
-        my @parts;
-        my $bracket_depth = 0;
-        my $current = '';
-
-        # Parse arguments handling nested brackets
-        for my $char (split //, $args) {
-            if ($char eq '[') {
-                $bracket_depth++;
-                $current .= $char;
-            } elsif ($char eq ']') {
-                $bracket_depth--;
-                $current .= $char;
-            } elsif ($char eq ',' && $bracket_depth == 0) {
-                push @parts, $current;
-                $current = '';
-            } else {
-                $current .= $char;
-            }
-        }
-        push @parts, $current if $current;
-
-        # Clean up whitespace
-        @parts = map { s/^\s+|\s+$//gr } @parts;
-
-        # Determine mode: file-based or inline
-        if ($parts[0] =~ /^['"]/) {
-            # File-based mode
-            $tfun_data{mode} = 'file';
-            my $file = $parts[0];
-            $file =~ s/^['"]|['"]$//g;  # Remove quotes
-            $tfun_data{file} = $file;
-
-            # Index (default to 'time' if not specified)
-            if (scalar(@parts) >= 2 && $parts[1] !~ /method\s*=>/) {
-                $tfun_data{index} = $parts[1];
-                # Check for method in third argument
-                if (scalar(@parts) >= 3 && $parts[2] =~ /method\s*=>\s*["'](\w+)["']/) {
-                    $tfun_data{method} = $1;
-                }
-            } else {
-                $tfun_data{index} = 'time';  # Default
-                # Check for method in second argument
-                if (scalar(@parts) >= 2 && $parts[1] =~ /method\s*=>\s*["'](\w+)["']/) {
-                    $tfun_data{method} = $1;
-                }
-            }
-        } elsif ($parts[0] =~ /^\[/) {
-            # Inline mode
-            $tfun_data{mode} = 'inline';
-
-            # Parse x array
-            my $x_str = $parts[0];
-            $x_str =~ s/^\[|\]$//g;
-            my @x_vals = split(/,/, $x_str);
-            @x_vals = map { s/^\s+|\s+$//gr } @x_vals;
-            $tfun_data{x_vals} = \@x_vals;
-
-            # Parse y array
-            if (scalar(@parts) >= 2) {
-                my $y_str = $parts[1];
-                $y_str =~ s/^\[|\]$//g;
-                my @y_vals = split(/,/, $y_str);
-                @y_vals = map { s/^\s+|\s+$//gr } @y_vals;
-                $tfun_data{y_vals} = \@y_vals;
-
-                # Validate inline tfun data (per wshlavacek's requirements in issue #278)
-                # a) Whitespace already trimmed above
-                # b) Validate numeric values including scientific notation
-                for my $val (@x_vals, @y_vals) {
-                    unless ($val =~ /^[+-]?(\d+\.?\d*|\.\d+)([eE][+-]?\d+)?$/) {
-                        print "ERROR: tfun() data values must be numeric (including scientific notation), got: '$val'\n";
-                        return undef;
-                    }
-                }
-
-                # c) Enforce equal lengths for xData and yData
-                if (scalar(@x_vals) != scalar(@y_vals)) {
-                    print "ERROR: tfun() xData and yData must have equal lengths (got ".
-                          scalar(@x_vals)." and ".scalar(@y_vals)." values)\n";
-                    return undef;
-                }
-
-                # d) Enforce strictly increasing xData
-                for my $i (1..$#x_vals) {
-                    if ($x_vals[$i] <= $x_vals[$i-1]) {
-                        print "ERROR: tfun() xData must be strictly increasing, but ".
-                              "x[$i]=$x_vals[$i] <= x[".($i-1)."]=$x_vals[$i-1]\n";
-                        return undef;
-                    }
-                }
-            } else {
-                print "ERROR: tfun() inline mode requires both x and y arrays\n";
-                return undef;
-            }
-
-            # Index (required for inline)
-            if (scalar(@parts) >= 3 && $parts[2] !~ /method\s*=>/) {
-                $tfun_data{index} = $parts[2];
-                # Check for method in fourth argument
-                if (scalar(@parts) >= 4 && $parts[3] =~ /method\s*=>\s*["'](\w+)["']/) {
-                    $tfun_data{method} = $1;
-                }
-            } else {
-                print "ERROR: tfun() inline mode requires index argument\n";
-                return undef;
-            }
+        } elsif ($char eq '"' || $char eq "'") {
+            $in_quote = $char;
+            $args .= $char;
+        } elsif ($char eq '(') {
+            $depth++;
+            $args .= $char;
+        } elsif ($char eq ')') {
+            $depth--;
+            $args .= $char if $depth > 0;
         } else {
-            print "ERROR: Unable to parse tfun() syntax\n";
-            return undef;
+            $args .= $char;
         }
-
-        # Default method if not specified
-        $tfun_data{method} = 'linear' unless exists $tfun_data{method};
-
-        # Replace tfun(...) with 0.0 placeholder to allow expression parsing
-        # The actual tfun call will be reconstructed during export (NET/XML)
-        # using the stored tfunData
-        # Use the same balanced parenthesis approach for replacement
-        if ($$sptr =~ /tfun\s*\(/) {
-            my $start_pos = $-[0];  # Position of 'tfun'
-            my $depth = 1;
-            my $pos = $+[0];  # Position after 'tfun('
-
-            while ($pos < length($$sptr) && $depth > 0) {
-                my $char = substr($$sptr, $pos, 1);
-                $depth++ if $char eq '(';
-                $depth-- if $char eq ')';
-                $pos++;
-            }
-
-            # Replace the entire tfun(...) call with 0.0
-            my $before = substr($$sptr, 0, $start_pos);
-            my $after = substr($$sptr, $pos);
-            $$sptr = $before . '0.0' . $after;
-        }
-
-        return \%tfun_data;
+        $pos++;
     }
 
+    if ($depth != 0) {
+        return (undef, "Unbalanced parentheses in tfun() call");
+    }
+
+    # Consume arguments and closing ')' from $$sptr
+    $$sptr = substr($str, $pos);
+
+    # Split top-level comma-separated arguments (respecting brackets, parens, quotes)
+    my @parts;
+    my $bracket_depth = 0;
+    my $paren_depth = 0;
+    my $current = '';
+    $in_quote = '';
+
+    for my $char (split //, $args) {
+        if ($in_quote ne '') {
+            $current .= $char;
+            if ($char eq $in_quote) {
+                $in_quote = '';
+            }
+        } elsif ($char eq '"' || $char eq "'") {
+            $in_quote = $char;
+            $current .= $char;
+        } elsif ($char eq '[') {
+            $bracket_depth++;
+            $current .= $char;
+        } elsif ($char eq ']') {
+            $bracket_depth--;
+            $current .= $char;
+        } elsif ($char eq '(') {
+            $paren_depth++;
+            $current .= $char;
+        } elsif ($char eq ')') {
+            $paren_depth--;
+            $current .= $char;
+        } elsif ($char eq ',' && $bracket_depth == 0 && $paren_depth == 0) {
+            push @parts, $current;
+            $current = '';
+        } else {
+            $current .= $char;
+        }
+    }
+    push @parts, $current if $current ne '';
+
+    # Clean up whitespace
+    @parts = map { s/^\s+|\s+$//gr } @parts;
+
+    unless (@parts) {
+        return (undef, "Empty tfun() call");
+    }
+
+    # Determine mode: file-based or inline
+    if ($parts[0] =~ /^['"]/) {
+        # File-based mode
+        $tfun_data{mode} = 'file';
+        my $file = $parts[0];
+        $file =~ s/^['"]|['"]$//g;  # Remove quotes
+        $tfun_data{file} = $file;
+
+        # Index (default to 'time' if not specified)
+        if (scalar(@parts) >= 2 && $parts[1] !~ /method\s*=>/) {
+            $tfun_data{index} = $parts[1];
+            # Check for method in third argument
+            if (scalar(@parts) >= 3 && $parts[2] =~ /method\s*=>\s*["'](\w+)["']/) {
+                $tfun_data{method} = $1;
+            }
+        } else {
+            $tfun_data{index} = 'time';  # Default
+            # Check for method in second argument
+            if (scalar(@parts) >= 2 && $parts[1] =~ /method\s*=>\s*["'](\w+)["']/) {
+                $tfun_data{method} = $1;
+            }
+        }
+    } elsif ($parts[0] =~ /^\[/) {
+        # Inline mode
+        $tfun_data{mode} = 'inline';
+
+        # Parse x array
+        my $x_str = $parts[0];
+        $x_str =~ s/^\[|\]$//g;
+        my @x_vals = split(/,/, $x_str);
+        @x_vals = map { s/^\s+|\s+$//gr } @x_vals;
+        $tfun_data{x_vals} = \@x_vals;
+
+        # Parse y array
+        if (scalar(@parts) >= 2) {
+            my $y_str = $parts[1];
+            $y_str =~ s/^\[|\]$//g;
+            my @y_vals = split(/,/, $y_str);
+            @y_vals = map { s/^\s+|\s+$//gr } @y_vals;
+            $tfun_data{y_vals} = \@y_vals;
+
+            # Validate inline tfun data (per wshlavacek's requirements in issue #278)
+            for my $val (@x_vals, @y_vals) {
+                unless ($val =~ /^[+-]?(\d+\.?\d*|\.\d+)([eE][+-]?\d+)?$/) {
+                    return (undef, "tfun() data values must be numeric (including scientific notation), got: '$val'");
+                }
+            }
+
+            if (scalar(@x_vals) != scalar(@y_vals)) {
+                return (undef, "tfun() xData and yData must have equal lengths (got " .
+                        scalar(@x_vals) . " and " . scalar(@y_vals) . " values)");
+            }
+
+            for my $i (1..$#x_vals) {
+                if ($x_vals[$i] <= $x_vals[$i-1]) {
+                    return (undef, "tfun() xData must be strictly increasing, but " .
+                            "x[$i]=$x_vals[$i] <= x[" . ($i-1) . "]=$x_vals[$i-1]");
+                }
+            }
+        } else {
+            return (undef, "tfun() inline mode requires both x and y arrays");
+        }
+
+        # Index (required for inline)
+        if (scalar(@parts) >= 3 && $parts[2] !~ /method\s*=>/) {
+            $tfun_data{index} = $parts[2];
+            # Check for method in fourth argument
+            if (scalar(@parts) >= 4 && $parts[3] =~ /method\s*=>\s*["'](\w+)["']/) {
+                $tfun_data{method} = $1;
+            }
+        } else {
+            return (undef, "tfun() inline mode requires index argument");
+        }
+    } else {
+        return (undef, "Unable to parse tfun() syntax");
+    }
+
+    # Default method if not specified
+    $tfun_data{method} = 'linear' unless exists $tfun_data{method};
+
+    return (\%tfun_data, '');
+}
+
+# Check recursively whether an expression contains any tfun() node
+sub hasTfun
+{
+    my $expr = shift;
+    return 0 unless defined $expr && ref $expr eq 'Expression';
+    return 1 if (defined $expr->Type && $expr->Type eq 'TFUN') || defined $expr->tfunData;
+    foreach my $arg ( @{$expr->Arglist} ) {
+        if ( ref $arg eq 'Expression' && $arg->hasTfun() ) {
+            return 1;
+        }
+    }
+    return 0;
+}
+
+# Return the first tfunData hashref found in this expression tree (for single-tfun XML export)
+sub findTfunData
+{
+    my $expr = shift;
+    return undef unless defined $expr && ref $expr eq 'Expression';
+    return $expr->tfunData if defined $expr->tfunData;
+    foreach my $arg ( @{$expr->Arglist} ) {
+        if ( ref $arg eq 'Expression' ) {
+            my $data = $arg->findTfunData();
+            return $data if defined $data;
+        }
+    }
     return undef;
+}
+
+# Deep structural comparison of two tfunData hashrefs
+sub tfunData_equivalent
+{
+    my ($d1, $d2) = @_;
+    return 0 unless defined $d1 && defined $d2;
+    return 0 unless ($d1->{mode} // '') eq ($d2->{mode} // '');
+    return 0 unless ($d1->{index} // '') eq ($d2->{index} // '');
+    return 0 unless ($d1->{method} // 'linear') eq ($d2->{method} // 'linear');
+
+    if ( $d1->{mode} eq 'file' ) {
+        return ($d1->{file} // '') eq ($d2->{file} // '') ? 1 : 0;
+    }
+    elsif ( $d1->{mode} eq 'inline' ) {
+        my $x1 = $d1->{x_vals} || [];
+        my $x2 = $d2->{x_vals} || [];
+        my $y1 = $d1->{y_vals} || [];
+        my $y2 = $d2->{y_vals} || [];
+        return 0 unless scalar(@$x1) == scalar(@$x2) && scalar(@$y1) == scalar(@$y2);
+        for ( my $i = 0; $i < @$x1; ++$i ) {
+            return 0 unless $x1->[$i] == $x2->[$i] && $y1->[$i] == $y2->[$i];
+        }
+        return 1;
+    }
+    return 0;
 }
 # AS-2021
 
@@ -716,27 +760,8 @@ sub operate
         }
         # AS-2021
 
-        # New lowercase tfun() parsing
-        if ($$sptr =~ /tfun\s*\(/) {
-            my $tfun_data = parse_tfun_syntax($sptr);
-            if ($tfun_data) {
-                $expr->tfunData($tfun_data);
-
-                # The call is now a 0.0 placeholder, so the index is never read
-                # as a variable below. Register a forward reference to it here,
-                # as for any variable, so that a function used as the index is
-                # written to the .net file before this one even when it is
-                # declared later.
-                my $index = $tfun_data->{index};
-                if ( $plist  and  $allowForward  and  defined $index
-                     and  $index =~ /^[A-Za-z_]\w*$/  and  $index ne 'time'  and  $index ne 't' )
-                {
-                    my ($param) = $plist->lookup($index);
-                    unless ( defined $param ) {  $plist->set($index);  }
-                }
-            }
-        }
-        # End tfun parsing
+        # Lowercase tfun() calls are parsed directly as first-class TFUN AST nodes
+        # in the token loop below (see issue #392).
 
         # parse string into form expr op expr op ...
         # a+b*(c+d)
@@ -842,6 +867,46 @@ sub operate
                 }
 
                 my $name  = $2;
+
+                # Parse lowercase tfun(...) directly as a first-class TFUN AST node
+                if ( $name eq 'tfun' )
+                {
+                    my ($tfun_data, $tfun_err) = parse_tfun_args($sptr);
+                    if ( $tfun_err ) { return $tfun_err; }
+
+                    my $index = $tfun_data->{index};
+                    unless ( defined $index && $index =~ /^[A-Za-z_]\w*$/ )
+                    {
+                        return "tfun() index '$index' must be a single variable name ('time', a parameter, observable, or function), not an expression";
+                    }
+
+                    if ( $index ne 'time' && $index ne 't' )
+                    {
+                        if ($plist)
+                        {
+                            my ($idx_param) = $plist->lookup($index);
+                            unless ( defined $idx_param )
+                            {
+                                if ($allowForward) { $plist->set($index); }
+                                else { return "Can't reference undefined tfun() index '$index'"; }
+                            }
+                        }
+                        ++($variables->{$index});
+                    }
+
+                    my $express = Expression->new( Type => 'TFUN', Arglist => [], tfunData => $tfun_data );
+                    if ( defined $express_u )
+                    {
+                        push @{$express_u->Arglist}, $express;
+                        push @list, $express_u;
+                    }
+                    else
+                    {   push @list, $express;   }
+
+                    $expect_op = 1;
+                    next;
+                }
+
                 my @fargs = ();
                 my $type  = '';
                 my $nargs;
@@ -1045,6 +1110,38 @@ sub depends
     {
         # this expression is a number: no dependency on varname
     }
+    elsif ( $type eq 'TFUN' )
+    {
+        my $data = $expr->tfunData;
+        if ( $data && defined $data->{index} && $data->{index} ne 'time' && $data->{index} ne 't' )
+        {
+            my $param_name = $data->{index};
+            if ( exists $dep->{$param_name} and $dep->{$param_name} )
+            {
+                $err = sprintf "Cycle in parameter $param_name looking for dep in %s", $varname;
+                print "$err\n";
+                $retval = $param_name;
+            }
+            elsif ( $varname eq $param_name )
+            {
+                $retval = $param_name;
+            }
+            elsif ($plist)
+            {
+                (my $param) = $plist->lookup($param_name);
+                if ( defined $param && defined $param->Expr )
+                {
+                    my $new_dep = { %$dep };
+                    $new_dep->{$param_name} = 1;
+                    (my $ret, $err) = $param->Expr->depends($plist, $varname, $level+1, $new_dep);
+                    if ($ret)
+                    {
+                        $retval = $param_name . '->' . $ret;
+                    }
+                }
+            }
+        }
+    }
     elsif ( $type eq 'VAR' )
     {
         # this expression is a parameter name: check if parameter depends on varname
@@ -1118,6 +1215,9 @@ sub copy
 
     $edest->Type( $esource->Type );
     $edest->Arglist( [ @{ $esource->Arglist } ] );
+    $edest->tfunData( $esource->tfunData );
+    $edest->tfunFile( $esource->tfunFile ) if defined $esource->tfunFile;
+    $edest->ctrName( $esource->ctrName )   if defined $esource->ctrName;
     return ($edest);
 }
 
@@ -1141,6 +1241,10 @@ sub evaluate
     if ( $expr->Type eq 'NUM' )
     {
         $val = $expr->Arglist->[0];
+    }
+    elsif ( $expr->Type eq 'TFUN' )
+    {
+        $val = tfun_placeholder();
     }
     elsif ( $expr->Type eq 'VAR' )
     {        
@@ -1329,7 +1433,8 @@ sub evaluate_local
             my $dependencies = $local_fcn->Expr->getVariables($plist);
             if ( @{$local_fcn->Args}==0
                  and not exists $dependencies->{'Observable'}
-                 and not exists $dependencies->{'Function'}   )
+                 and not exists $dependencies->{'Function'}
+                 and not $local_fcn->Expr->hasTfun()   )
             {   # replace this fcn call with the localfcn expression
                 $local_expr = $local_fcn->Expr;
             }                
@@ -1361,7 +1466,8 @@ sub evaluate_local
                 my $dependencies = $local_fcn->Expr->getVariables($plist);
                 if ( @{$local_fcn->Args}==0
                      and not exists $dependencies->{'Observable'}
-                     and not exists $dependencies->{'Function'}   )
+                     and not exists $dependencies->{'Function'}
+                     and not $local_fcn->Expr->hasTfun()   )
                 {   # replace this fcn call with the localfcn expression
                     $local_expr = $local_fcn->Expr;
                 }                
@@ -1490,6 +1596,10 @@ sub equivalent
         # compare numbers
         return ( $expr1->Arglist->[0]  ==  $expr2->Arglist->[0] );
     }
+    elsif ( $expr1->Type eq 'TFUN' )
+    {
+        return tfunData_equivalent( $expr1->tfunData, $expr2->tfunData );
+    }
     elsif ( $expr2->Type eq 'VAR' )
     {
         # compare var names
@@ -1584,6 +1694,10 @@ sub toString
         # (-2)^k, not -2^k, which every reader takes as -(2^k) (issue #341).
         if ( $level  and  $string =~ /^-/ ) {  $string = '(' . $string . ')';  }
         #print "NUM=$string\n";
+    }
+    elsif ( $type eq 'TFUN' )
+    {
+        $string = reconstruct_tfun_call( $expr->tfunData );
     }
     elsif ( $type eq 'VAR' )
     {
@@ -1696,12 +1810,6 @@ sub toString
         }
     }
 
-    # If this expression has tfunData, replace the 0.0 placeholder with the actual tfun() call
-    if ($expr->tfunData) {
-        my $tfun_str = reconstruct_tfun_call($expr->tfunData);
-        $string =~ s/\b0\.0\b/$tfun_str/;
-    }
-
     return $string;
 }
 
@@ -1732,6 +1840,10 @@ sub toXML
         $string = $expr->Arglist->[0];
         # keep a negative operand's sign attached: (-2)^k (issue #341)
         if ( $level  and  $string =~ /^-/ ) {  $string = '(' . $string . ')';  }
+    }
+    elsif ( $type eq 'TFUN' )
+    {
+        $string = '__TFUN_VAL__';
     }
     elsif ( $type eq 'VAR' )
     {
@@ -1845,10 +1957,6 @@ sub toXML
         my $cname = $expr->ctrName;
         $string =~ s/TFUN\(\s*$cname\s*\)/__TFUN_VAL__/
     }
-    # New tfun format: replace 0.0 placeholder with __TFUN_VAL__
-    elsif ($expr->tfunData) {
-        $string =~ s/\b0\.0\b/__TFUN_VAL__/;
-    }
     # AS-2021
 
     return ($string);
@@ -1881,6 +1989,10 @@ sub toCVodeString
         # if this is a pure integer,
         #  add a decimal place to make sure C knows this has type double
         $string =~ s/^(\d+)$/$1.0/;
+    }
+    elsif ( $type eq 'TFUN' )
+    {
+        $string = reconstruct_tfun_call( $expr->tfunData );
     }
     elsif ( $type eq 'VAR' )
     {   
@@ -2044,6 +2156,10 @@ sub toMatlabString
         $string = $expr->Arglist->[0];
         # keep a negative operand's sign attached: (-2)^k (issue #341)
         if ( $level  and  $string =~ /^-/ ) {  $string = '(' . $string . ')';  }
+    }
+    elsif ( $type eq 'TFUN' )
+    {
+        $string = reconstruct_tfun_call( $expr->tfunData );
     }
     elsif ( $type eq 'VAR' )
     {   
@@ -2241,6 +2357,10 @@ sub toMatlabString
         if ( $type eq 'NUM' )
         {
             $string .= sprintf "%s<cn> %s </cn>\n", $indentp, $expr->Arglist->[0];
+        }
+        elsif ( $type eq 'TFUN' )
+        {
+            $string .= Param::tfun_to_mathml_piecewise( $expr->tfunData, $indentp, 1 );
         }
         elsif ( $type eq 'VAR' )
         {
@@ -2480,6 +2600,21 @@ sub getVariables
     if ( $type eq 'NUM' )
     {
         # nothing to do
+    }
+    elsif ( $type eq 'TFUN' )
+    {
+        my $data = $expr->tfunData;
+        if ( $data && defined $data->{index} && $data->{index} ne 'time' && $data->{index} ne 't' && $plist )
+        {
+            my ($param, $err) = $plist->lookup( $data->{index} );
+            if ( $param )
+            {
+                if ( defined $param->Type )
+                {   $rethash->{$param->Type}->{$param->Name} = $param;   }
+                else
+                {   $rethash->{'UNDEF'}->{$param->Name} = $param;   }
+            }
+        }
     }
     elsif ( $type eq 'VAR' )
     {

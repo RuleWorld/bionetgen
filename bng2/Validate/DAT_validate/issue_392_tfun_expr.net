@@ -1,0 +1,25 @@
+# Created by BioNetGen 2.9.6
+begin parameters
+end parameters
+begin functions
+    1 f1() tfun([0,1,2,100],[0,10,20,1000],time)
+    2 f2() tfun([0,1,2,100],[0,20,40,2000],time)
+    3 f_max() max(0.0,(tfun([0,1,2,100],[0,10,20,1000],time)-15))
+    4 f_ratio() (tfun([0,1,2,100],[0,20,40,2000],time)+1)/(tfun([0,1,2,100],[0,10,20,1000],time)+1)
+end functions
+begin species
+    1 A1() 0
+    2 A2() 0
+    3 A3() 0
+end species
+begin reactions
+    1 0 1 f1 #_R1
+    2 0 1 f2 #_R2
+    3 0 2 f_max #_R3
+    4 0 3 f_ratio #_R4
+end reactions
+begin groups
+    1 A1_tot               1
+    2 A2_tot               2
+    3 A3_tot               3
+end groups
