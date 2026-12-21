@@ -264,6 +264,13 @@ sub readString
     if ($$sptr) {  return "Syntax error (invalid trailing characters) at $$sptr";  }
     $expr->setAllowForward(0);
 
+    # Reject tfun() in the parameters block (issue #392): parameters must be constants
+    my ($assigned_param) = $plist->lookup($name);
+    if ( defined $assigned_param && defined $assigned_param->Expr && $assigned_param->Expr->hasTfun() )
+    {
+        return "tfun() cannot be used in the parameters block (parameter '$name'); define it in the functions block instead";
+    }
+
     if ( $comment ne '' )
     {
         my ($param) = $plist->lookup($name);
@@ -519,8 +526,8 @@ sub set
     {
         # Get hash of variables reference in Expr
         my $vhash = $param->Expr->getVariables($plist);
-        # If expression has undefined parameter types make it a 'Function' type to be safe
-        if ( exists $vhash->{'Observable'} || exists $vhash->{'Function'} || exists $vhash->{'UNDEF'} ) 
+        # If expression has undefined parameter types or tfun() calls, make it a 'Function' type
+        if ( exists $vhash->{'Observable'} || exists $vhash->{'Function'} || exists $vhash->{'UNDEF'} || $param->Expr->hasTfun() ) 
         {
             $param->setType('Function');
             my $fun= Function->new();
@@ -530,7 +537,7 @@ sub set
             $fun->Args([@args]);
             $param->Ref($fun);
             # Track parameters provisionally typed as Function solely due to forward references (issue #344)
-            if ( exists $vhash->{'UNDEF'} && !exists $vhash->{'Observable'} && !exists $vhash->{'Function'} )
+            if ( exists $vhash->{'UNDEF'} && !exists $vhash->{'Observable'} && !exists $vhash->{'Function'} && !$param->Expr->hasTfun() )
             {
                 $plist->ProvisionalFunc->{$param->Name} = 1;
             }

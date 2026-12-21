@@ -217,6 +217,7 @@
       </Function>
       <Function id="F_step" type="TFUN" mode="inline" ctrName="k2" xData="0,1,2" yData="5,6,7" method="step">
         <ListOfReferences>
+          <Reference name="k2" type="Constant"/>
         </ListOfReferences>
         <Expression> __TFUN_VAL__ </Expression>
       </Function>

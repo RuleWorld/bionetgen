@@ -1,0 +1,40 @@
+# Regression test for issue #392 (Cases 1-3):
+#   Case 1: two rules with different tfun() tables must not be merged as duplicates
+#           A1(t) = integral(10*t + 20*t) = 15*t^2  => A1(5) = 375
+#   Case 2: literal 0.0 in an expression containing tfun() must not be overwritten
+#           A2(t) = integral(max(0.0, 10*t - 15))   => A2(5) = 61.25
+#   Case 3: two tfun() calls in one expression must stay in their original positions
+#           A3(t) = integral((20*t + 1)/(10*t + 1)) = 2*t - ln(10*t + 1)/10 => A3(5) = 9.6068174367
+begin model
+begin parameters
+end parameters
+begin molecule types
+  A1()
+  A2()
+  A3()
+end molecule types
+begin seed species
+  A1() 0
+  A2() 0
+  A3() 0
+end seed species
+begin observables
+  Molecules A1_tot A1()
+  Molecules A2_tot A2()
+  Molecules A3_tot A3()
+end observables
+begin functions
+  f1() = tfun([0,1,2,100], [0,10,20,1000], time)
+  f2() = tfun([0,1,2,100], [0,20,40,2000], time)
+  f_max() = max(0.0, tfun([0,1,2,100], [0,10,20,1000], time) - 15)
+  f_ratio() = (tfun([0,1,2,100], [0,20,40,2000], time) + 1) / (tfun([0,1,2,100], [0,10,20,1000], time) + 1)
+end functions
+begin reaction rules
+  0 -> A1() f1()
+  0 -> A1() f2()
+  0 -> A2() f_max()
+  0 -> A3() f_ratio()
+end reaction rules
+end model
+generate_network({overwrite=>1})
+simulate({method=>"ode",t_end=>5,n_steps=>5,atol=>1e-10,rtol=>1e-10})

@@ -592,8 +592,7 @@ sub toXML
         $string .= " ctrName=\"".$fun->Expr->ctrName."\"";
     }
     # New lowercase tfun support
-    elsif ($fun->Expr->tfunData) {
-        my $data = $fun->Expr->tfunData;
+    elsif (my $data = $fun->Expr->findTfunData()) {
         # For file-based tfun, emit TFUN XML for NFsim compatibility
         if ($data->{mode} eq 'file') {
             $string .= " type=\"TFUN\"";
