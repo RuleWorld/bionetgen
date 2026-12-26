@@ -554,6 +554,14 @@ if(BNG_PERL_EXECUTABLE)
             -DOUTPUT_DIR=${CMAKE_CURRENT_BINARY_DIR}/issue_392
             -P ${CMAKE_CURRENT_SOURCE_DIR}/test_bng2_issue_392_tfun.cmake
     )
+
+    add_test(
+        NAME bng2_issue_398_poplevel_warning
+        COMMAND ${CMAKE_COMMAND}
+            -DBNG_PERL_EXECUTABLE=${BNG_PERL_EXECUTABLE}
+            -DBNG2_PERL2_DIR=${CMAKE_CURRENT_SOURCE_DIR}/../bng2/Perl2
+            -P ${CMAKE_CURRENT_SOURCE_DIR}/test_bng2_issue_398_poplevel_warning.cmake
+    )
 endif()
 
 add_executable(test_GraphTypeRegistry ast/test_GraphTypeRegistry.cpp)

@@ -65,6 +65,7 @@ https://github.com/RuleWorld/bionetgen/
 * Changes `simulate_nf` users are most likely to notice: `+` and `.` in rules are enforced by default, as in network generation (NFsim's `-no-bscb` restores the old behavior); a rule that deletes a whole species is counted once per complex; NFsim refuses, with an error, a rate law that reads `time()`, a rate law type it does not implement (such as Hill), and its RuleMonkey mode (`-rm`), where earlier versions ran and gave wrong results.
 
 == Bug fixes ==
+* `simulate()` no longer switches `method=>"ssa"` to `"psa"` automatically when `poplevel` is set; use `method=>"psa"` (or `simulate_psa`) to run the partial scaling algorithm (#398).
 * A negative number raised to a power, such as `(-2)^k`, was written to the .net and XML files as `-2^k`, so run_network and NFsim computed -(2^k) (#341).
 * run_network's `if()` treated a condition as true only above 0.5; any nonzero value is now true, as in BNG2.pl and NFsim (#342).
 * `&&` and `||` were written to the NFsim XML in a form NFsim could not read, or read as bitwise operators (#343).
